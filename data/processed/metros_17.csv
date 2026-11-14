@@ -1,0 +1,178 @@
+rank,metro_id,metro_name,cve_mun,mun_name,mun_pop_2020
+1,09.1.01,Ciudad de México,09002,Azcapotzalco,432205
+1,09.1.01,Ciudad de México,09003,Coyoacán,614447
+1,09.1.01,Ciudad de México,09004,Cuajimalpa de Morelos,217686
+1,09.1.01,Ciudad de México,09005,Gustavo A. Madero,1173351
+1,09.1.01,Ciudad de México,09006,Iztacalco,404695
+1,09.1.01,Ciudad de México,09007,Iztapalapa,1835486
+1,09.1.01,Ciudad de México,09008,La Magdalena Contreras,247622
+1,09.1.01,Ciudad de México,09009,Milpa Alta,152685
+1,09.1.01,Ciudad de México,09010,Álvaro Obregón,759137
+1,09.1.01,Ciudad de México,09011,Tláhuac,392313
+1,09.1.01,Ciudad de México,09012,Tlalpan,699928
+1,09.1.01,Ciudad de México,09013,Xochimilco,442178
+1,09.1.01,Ciudad de México,09014,Benito Juárez,434153
+1,09.1.01,Ciudad de México,09015,Cuauhtémoc,545884
+1,09.1.01,Ciudad de México,09016,Miguel Hidalgo,414470
+1,09.1.01,Ciudad de México,09017,Venustiano Carranza,443704
+1,09.1.01,Ciudad de México,13013,Atotonilco de Tula,62470
+1,09.1.01,Ciudad de México,13069,Tizayuca,168302
+1,09.1.01,Ciudad de México,15002,Acolman,171507
+1,09.1.01,Ciudad de México,15011,Atenco,75489
+1,09.1.01,Ciudad de México,15013,Atizapán de Zaragoza,523674
+1,09.1.01,Ciudad de México,15020,Coacalco de Berriozábal,293444
+1,09.1.01,Ciudad de México,15022,Cocotitlán,15107
+1,09.1.01,Ciudad de México,15023,Coyotepec,40885
+1,09.1.01,Ciudad de México,15024,Cuautitlán,178847
+1,09.1.01,Ciudad de México,15025,Chalco,400057
+1,09.1.01,Ciudad de México,15028,Chiautla,30045
+1,09.1.01,Ciudad de México,15029,Chicoloapan,200750
+1,09.1.01,Ciudad de México,15030,Chiconcuac,27692
+1,09.1.01,Ciudad de México,15031,Chimalhuacán,705193
+1,09.1.01,Ciudad de México,15033,Ecatepec de Morelos,1645352
+1,09.1.01,Ciudad de México,15035,Huehuetoca,163244
+1,09.1.01,Ciudad de México,15037,Huixquilucan,284965
+1,09.1.01,Ciudad de México,15038,Isidro Fabela,11929
+1,09.1.01,Ciudad de México,15039,Ixtapaluca,542211
+1,09.1.01,Ciudad de México,15044,Jaltenco,28217
+1,09.1.01,Ciudad de México,15046,Jilotzingo,19877
+1,09.1.01,Ciudad de México,15053,Melchor Ocampo,61220
+1,09.1.01,Ciudad de México,15057,Naucalpan de Juárez,834434
+1,09.1.01,Ciudad de México,15058,Nezahualcóyotl,1077208
+1,09.1.01,Ciudad de México,15059,Nextlalpan,57082
+1,09.1.01,Ciudad de México,15060,Nicolás Romero,430601
+1,09.1.01,Ciudad de México,15069,Papalotla,4862
+1,09.1.01,Ciudad de México,15070,La Paz,304088
+1,09.1.01,Ciudad de México,15075,San Martín de las Pirámides,29182
+1,09.1.01,Ciudad de México,15081,Tecámac,547503
+1,09.1.01,Ciudad de México,15083,Temamatla,14130
+1,09.1.01,Ciudad de México,15084,Temascalapa,43593
+1,09.1.01,Ciudad de México,15089,Tenango del Aire,11359
+1,09.1.01,Ciudad de México,15091,Teoloyucan,65459
+1,09.1.01,Ciudad de México,15092,Teotihuacán,58507
+1,09.1.01,Ciudad de México,15093,Tepetlaoxtoc,32564
+1,09.1.01,Ciudad de México,15095,Tepotzotlán,103696
+1,09.1.01,Ciudad de México,15099,Texcoco,277562
+1,09.1.01,Ciudad de México,15100,Tezoyuca,47044
+1,09.1.01,Ciudad de México,15103,Tlalmanalco,49196
+1,09.1.01,Ciudad de México,15104,Tlalnepantla de Baz,672202
+1,09.1.01,Ciudad de México,15108,Tultepec,157645
+1,09.1.01,Ciudad de México,15109,Tultitlán,516341
+1,09.1.01,Ciudad de México,15120,Zumpango,280455
+1,09.1.01,Ciudad de México,15121,Cuautitlán Izcalli,555163
+1,09.1.01,Ciudad de México,15122,Valle de Chalco Solidaridad,391731
+1,09.1.01,Ciudad de México,15125,Tonanitla,14883
+2,19.1.01,Monterrey,19006,Apodaca,656464
+2,19.1.01,Monterrey,19009,Cadereyta Jiménez,122337
+2,19.1.01,Monterrey,19010,El Carmen,104478
+2,19.1.01,Monterrey,19012,Ciénega de Flores,68747
+2,19.1.01,Monterrey,19018,García,397205
+2,19.1.01,Monterrey,19019,San Pedro Garza García,132169
+2,19.1.01,Monterrey,19021,General Escobedo,481213
+2,19.1.01,Monterrey,19025,General Zuazua,102149
+2,19.1.01,Monterrey,19026,Guadalupe,643143
+2,19.1.01,Monterrey,19031,Juárez,471523
+2,19.1.01,Monterrey,19039,Monterrey,1142994
+2,19.1.01,Monterrey,19041,Pesquería,147624
+2,19.1.01,Monterrey,19045,Salinas Victoria,86766
+2,19.1.01,Monterrey,19046,San Nicolás de los Garza,412199
+2,19.1.01,Monterrey,19048,Santa Catarina,306322
+2,19.1.01,Monterrey,19049,Santiago,46784
+3,14.1.01,Guadalajara,14039,Guadalajara,1385629
+3,14.1.01,Guadalajara,14051,Juanacatlán,30855
+3,14.1.01,Guadalajara,14070,El Salto,232852
+3,14.1.01,Guadalajara,14097,Tlajomulco de Zúñiga,727750
+3,14.1.01,Guadalajara,14098,San Pedro Tlaquepaque,687127
+3,14.1.01,Guadalajara,14101,Tonalá,569913
+3,14.1.01,Guadalajara,14120,Zapopan,1476491
+4,21.1.01,Puebla-Tlaxcala,21001,Acajete,72894
+4,21.1.01,Puebla-Tlaxcala,21015,Amozoc,125876
+4,21.1.01,Puebla-Tlaxcala,21034,Coronango,46836
+4,21.1.01,Puebla-Tlaxcala,21041,Cuautlancingo,137435
+4,21.1.01,Puebla-Tlaxcala,21090,Juan C. Bonilla,23783
+4,21.1.01,Puebla-Tlaxcala,21106,Ocoyucan,42669
+4,21.1.01,Puebla-Tlaxcala,21114,Puebla,1692181
+4,21.1.01,Puebla-Tlaxcala,21119,San Andrés Cholula,154448
+4,21.1.01,Puebla-Tlaxcala,21125,San Gregorio Atzompa,9671
+4,21.1.01,Puebla-Tlaxcala,21136,San Miguel Xoxtla,12461
+4,21.1.01,Puebla-Tlaxcala,21140,San Pedro Cholula,138433
+4,21.1.01,Puebla-Tlaxcala,21163,Tepatlaxco de Hidalgo,18854
+4,21.1.01,Puebla-Tlaxcala,21181,Tlaltenango,7425
+4,21.1.01,Puebla-Tlaxcala,29017,Mazatecochco de José María Morelos,11592
+4,21.1.01,Puebla-Tlaxcala,29022,Acuamanala de Miguel Hidalgo,6432
+4,21.1.01,Puebla-Tlaxcala,29025,San Pablo del Monte,82688
+4,21.1.01,Puebla-Tlaxcala,29027,Tenancingo,12974
+4,21.1.01,Puebla-Tlaxcala,29028,Teolocholco,25257
+4,21.1.01,Puebla-Tlaxcala,29029,Tepeyanco,13328
+4,21.1.01,Puebla-Tlaxcala,29032,Tetlatlahuca,13561
+4,21.1.01,Puebla-Tlaxcala,29041,Papalotla de Xicohténcatl,33499
+4,21.1.01,Puebla-Tlaxcala,29042,Xicohtzinco,14197
+4,21.1.01,Puebla-Tlaxcala,29044,Zacatelco,45717
+4,21.1.01,Puebla-Tlaxcala,29051,San Jerónimo Zacualpan,4092
+4,21.1.01,Puebla-Tlaxcala,29053,San Juan Huactzinco,7688
+4,21.1.01,Puebla-Tlaxcala,29054,San Lorenzo Axocomanitla,5689
+4,21.1.01,Puebla-Tlaxcala,29058,Santa Catarina Ayometla,9463
+4,21.1.01,Puebla-Tlaxcala,29059,Santa Cruz Quilehtla,7750
+5,15.1.01,Toluca,15005,Almoloya de Juárez,174587
+5,15.1.01,Toluca,15018,Calimaya,68489
+5,15.1.01,Toluca,15027,Chapultepec,12772
+5,15.1.01,Toluca,15051,Lerma,170327
+5,15.1.01,Toluca,15054,Metepec,242307
+5,15.1.01,Toluca,15055,Mexicaltzingo,13807
+5,15.1.01,Toluca,15062,Ocoyoacac,72103
+5,15.1.01,Toluca,15067,Otzolotepec,88783
+5,15.1.01,Toluca,15072,Rayón,15972
+5,15.1.01,Toluca,15073,San Antonio la Isla,31962
+5,15.1.01,Toluca,15076,San Mateo Atenco,97418
+5,15.1.01,Toluca,15087,Temoaya,105766
+5,15.1.01,Toluca,15090,Tenango del Valle,90518
+5,15.1.01,Toluca,15106,Toluca,910608
+5,15.1.01,Toluca,15115,Xonacatlán,54633
+5,15.1.01,Toluca,15118,Zinacantepec,203872
+6,02.1.01,Tijuana,02004,Tijuana,1922523
+6,02.1.01,Tijuana,02005,Playas de Rosarito,126890
+7,11.1.02,León,11020,León,1721215
+7,11.1.02,León,11025,Purísima del Rincón,83842
+7,11.1.02,León,11031,San Francisco del Rincón,130871
+8,22.1.01,Querétaro,22006,Corregidora,212567
+8,22.1.01,Querétaro,22008,Huimilpan,36808
+8,22.1.01,Querétaro,22011,El Marqués,231668
+8,22.1.01,Querétaro,22014,Querétaro,1049777
+9,08.2.03,Juárez,08037,Juárez,1512450
+10,05.1.01,La Laguna,05017,Matamoros,118337
+10,05.1.01,La Laguna,05035,Torreón,720848
+10,05.1.01,La Laguna,10007,Gómez Palacio,372750
+10,05.1.01,La Laguna,10012,Lerdo,163313
+11,31.1.01,Mérida,31002,Acanceh,16772
+11,31.1.01,Mérida,31013,Conkal,16671
+11,31.1.01,Mérida,31020,Chicxulub Pueblo,4497
+11,31.1.01,Mérida,31038,Hunucmá,35137
+11,31.1.01,Mérida,31039,Ixil,4186
+11,31.1.01,Mérida,31041,Kanasín,141939
+11,31.1.01,Mérida,31050,Mérida,995129
+11,31.1.01,Mérida,31063,Samahil,5631
+11,31.1.01,Mérida,31090,Timucuy,7503
+11,31.1.01,Mérida,31093,Tixkokob,18420
+11,31.1.01,Mérida,31095,Tixpéhual,5690
+11,31.1.01,Mérida,31100,Ucú,4049
+11,31.1.01,Mérida,31101,Umán,69147
+12,24.1.01,San Luis Potosí,24028,San Luis Potosí,911908
+12,24.1.01,San Luis Potosí,24035,Soledad de Graciano Sánchez,332072
+13,01.1.01,Aguascalientes,01001,Aguascalientes,948990
+13,01.1.01,Aguascalientes,01005,Jesús María,129929
+13,01.1.01,Aguascalientes,01011,San Francisco de los Romo,61997
+14,17.1.02,Cuernavaca,17007,Cuernavaca,378476
+14,17.1.02,Cuernavaca,17008,Emiliano Zapata,107053
+14,17.1.02,Cuernavaca,17009,Huitzilac,24515
+14,17.1.02,Cuernavaca,17011,Jiutepec,215357
+14,17.1.02,Cuernavaca,17018,Temixco,122263
+14,17.1.02,Cuernavaca,17020,Tepoztlán,54987
+14,17.1.02,Cuernavaca,17028,Xochitepec,73539
+14,17.1.02,Cuernavaca,17029,Yautepec,105780
+14,17.1.02,Cuernavaca,17034,Coatetelco,11347
+14,17.1.02,Cuernavaca,17035,Xoxocotla,27805
+15,02.2.03,Mexicali,02002,Mexicali,1049792
+16,05.1.04,Saltillo,05004,Arteaga,29578
+16,05.1.04,Saltillo,05027,Ramos Arizpe,122243
+16,05.1.04,Saltillo,05030,Saltillo,879958
+17,25.2.01,Culiacán,25006,Culiacán,1003530

@@ -1,0 +1,6 @@
+step,n_in,n_out,n_dropped,reason
+1. in the 17 metros,50790,17357,33433,municipality outside the 17 metros (out of scope)
+2. has a valid index,17357,17357,0,IM_2020 missing
+3. has an INEGI polygon,17357,17357,0,no polygon with this key in INEGI 2020
+4. has a usable geometry,17357,17357,0,empty or zero-area polygon
+5. has AlphaEarth pixels,17357,17357,0,no valid AlphaEarth pixel inside the polygon

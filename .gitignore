@@ -1,0 +1,19 @@
+# Python / Jupyter (the conda env lives outside the repo; only environment.yml is committed)
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+.claude/
+**/.claude/
+
+# Data: rebuildable or too large -> NOT in git
+# (INEGI state layers, Earth Engine chunk cache, temp downloads)
+# Note: git does not allow comments at the end of a rule line, so comments go on their own lines.
+data/interim/
+
+# Pilots: kept locally for reference only, not part of the project repo
+pilot/
+
+# Committed on purpose (small, expensive or fragile to re-create):
+#   data/raw/conapo/*                 official CONAPO files (links on gob.mx break often)
+#   data/processed/*                  shared sample, polygons (.gpkg), embeddings (.parquet), funnel
