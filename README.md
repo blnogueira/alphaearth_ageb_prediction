@@ -6,7 +6,8 @@ We predict CONAPO's urban marginalization index for AGEBs (census neighborhoods)
 metro areas from AlphaEarth satellite embeddings. We then use those predictions to allocate an infrastructure budget.
 
 **Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Data](#data) ·
-[Convention for the target](#convention-for-the-target-agreed-14-nov-2026) · [What re-runs](#what-re-runs-and-what-does-not) ·
+[Convention for the target](#convention-for-the-target-agreed-14-nov-2026) ·
+[Evaluation splits](#evaluation-splits-agreed-14-nov-2026) · [2010 data](#the-2010-index-and-the-pairing) · [What re-runs](#what-re-runs-and-what-does-not) ·
 [EDA findings](#eda-findings-first-pass-14-nov-2026)
 
 ## Quick start
@@ -27,7 +28,7 @@ Then, every time:
 
 ```bash
 conda activate mexico-ageb
-jupyter lab                      # open 01_build_dataset.ipynb (kernel "Python (mexico-ageb)"), run all
+jupyter lab                      # open the notebooks in order (kernel "Python (mexico-ageb)"), run all
 ```
 
 If someone adds a package to `environment.yml`, update your env with
@@ -41,9 +42,13 @@ not stored yet. To (re-)extract, authenticate once with `earthengine authenticat
 
 | Notebook | Tasks | Produces |
 |---|---|---|
-| `01_build_dataset.ipynb` | 1–2: metro areas, shared AGEB list, AlphaEarth extraction, drop funnel, light EDA | everything in `data/processed/` |
+| `01_build_dataset.ipynb` | 1–2: metro areas, shared AGEB list, AlphaEarth extraction, drop funnel, light EDA | the files below, except the two that follow |
+| `02_splits.ipynb` | 3: four frozen evaluation splits (random, spatial blocks, municipalities, cities), QA, tuning rule | `splits_2020.csv` |
+| `03_pair_2010.ipynb` | 4: CONAPO's 2010 index matched to the 2020 AGEBs, rank comparisons, 2010 baseline definition | `ageb_2010_pairing.csv` |
 
-The notebook is self-contained: helpers (funnel logger, INEGI download, Earth Engine extraction with
+Run them in order: 02 and 03 read the files made by 01, and 03 uses the splits from 02 for one optional preview.
+
+Each notebook is self-contained: helpers (funnel logger, INEGI download, Earth Engine extraction with
 cache) are defined in the notebook, right before the section that uses them. Each data source has a "source card"
 in the section that uses it, with the institution, links and known quirks.
 
@@ -74,6 +79,7 @@ reproducibility, maps and splits.
 | `metropolis_poblacion.csv` | 12 KB | 92 | *Metrópolis de México 2020*: one row per official metro area (population 1990–2020, area, density). |
 | `municipios_poblacion.csv` | 60 KB | 421 | Each municipality and the metro area it belongs to. |
 | `municipios_tipologia.csv` | 56 KB | 421 | Why each municipality is in its metro (central or outer). Reference only, not used. |
+| `IMU_2000_2010.csv` | 25 MB | 116,873 | CONAPO's *Índice de marginación urbana por AGEB 2000–2010*: 2000, 2005 and 2010 stacked (column `AÑO`). Downloaded by `03_pair_2010.ipynb`. **Its index points the other way** (see below). |
 
 **`IMU_2020.csv` (the label).** CONAPO (Consejo Nacional de Población) builds the index from the 2020 Census
 (INEGI), combining 11 indicators: children 6–14 not in school, adults without basic education, no access to
@@ -109,6 +115,8 @@ scripts, so download in a browser. Methodology and maps:
 | `metros_17.csv` | 12 KB | 177 × 6 | The 17 metros and their 177 municipalities. |
 | `drop_log.csv` | <1 KB | 5 × 5 | The funnel: how many AGEBs each step removed and why. |
 | `dropped_agebs.csv` | <1 KB | empty | One row per lost AGEB. Empty because no AGEB was lost. |
+| `splits_2020.csv` | ~1 MB | 17,357 × 10 | **The frozen evaluation splits** (`02_splits.ipynb`): for each AGEB, its test fold under each split, plus the block, municipality and metro groups. Never edited; new splits become new columns. |
+| `ageb_2010_pairing.csv` | ~1 MB | 17,357 × 12 | **The 2010 side** (`03_pair_2010.ipynb`): how each AGEB was matched to 2010, its 2010 index flipped to higher = better, and its percentile within its metro in 2010 and 2020. |
 
 **Columns of `ageb_dataset_2020.parquet`:**
 
@@ -143,18 +151,61 @@ Both are redundant now and can be deleted (`rm -rf data/interim`); the notebook 
 ## Convention for the target (agreed 14 Nov 2026)
 
 - **We predict `im_2020` exactly as CONAPO publishes it.** No flip, no standardization.
-  **Higher = better living conditions (less marginalized).** The same holds for `imm_2020` (municipal) and the 2010 index.
+  **Higher = better living conditions (less marginalized).** The same holds for `imm_2020` (municipal) and for
+  `im10_aligned` (the 2010 index after flipping).
 - **MAE** is reported in index points. To express it in standard deviations, divide by **4.635**,
   the SD over all 50,790 urban AGEBs (`IM_SD_NATIONAL` in the notebook).
+- **The 2010 index is the exception:** CONAPO published it the other way round (higher = *more* marginalized).
+  `03_pair_2010.ipynb` flips it, and only the flipped column `im10_aligned` should be used.
 - **The direction only matters in the allocation (task 11).** There the predicted index is turned into a positive
   *need*, e.g. `need = IM_max − predicted im_2020`, so the budget goes to the most marginalized AGEBs. In the robust
   version, the adverse error is *over*-predicting the index.
+
+## Evaluation splits (agreed 14 Nov 2026)
+
+Every model is evaluated on the **same frozen folds**, read from `data/processed/splits_2020.csv` (never re-drawn
+inside a notebook). All splits use seed **2026**.
+
+| Column | Rule | Folds | Role |
+|---|---|---|---|
+| `fold_random` | Random, stratified by metro | 5 | Optimistic upper bound |
+| `fold_spatial` | Whole 5 km × 5 km blocks (EPSG:6372), balanced within each metro | 5 | **Main** spatial test |
+| `fold_mun` | Whole municipalities (`GroupKFold`) | 5 | Unseen municipality |
+| `fold_city` | One metro per fold (0 = Mexico City … 16 = Aguascalientes) | 17 | Unseen city |
+| `fold_spatial_10km` | Whole 10 km blocks | 5 | Robustness check only |
+
+Median distance from a test AGEB to the nearest training AGEB grows from about 0.5 km (random) to 1.2 km (spatial),
+about 4 km (municipalities) and about 60 km (cities): each split removes more of the help from nearby neighborhoods.
+
+**Rule for tuning (task 5).** Hyperparameters are chosen only on the training part of each outer fold, with the
+**same kind** of split inside it: random → `KFold(5)`; spatial → `GroupKFold(5)` on `block_id`; municipalities →
+`GroupKFold(5)` on `cve_mun`; cities → `GroupKFold(4)` on `metro_id` over the 16 training metros. The function
+`inner_cv` in `02_splits.ipynb` (section 10) does this.
+
+**Reporting.** Pooled scores in the city split are dominated by Mexico City (32% of AGEBs), so also report each
+city's score on its own.
+
+## The 2010 index and the pairing
+
+- **Source:** CONAPO, *Índice de marginación urbana por AGEB 2000–2010*, saved as `data/raw/conapo/IMU_2000_2010.csv`.
+  2010 has 43,640 AGEBs nationally and about 15,140 in our 177 municipalities.
+- **Direction:** in 2010, higher `IMU` = **more** marginalized. We use `im10_aligned = −IMU` (higher = better).
+- **Scale and method differ** from 2020 (10 indicators instead of 11, different scale): compare **ranks within a
+  metro** or fit a line, never raw values.
+- **Match:** about 85% of 2020 AGEBs keep their 2010 code (about 95% in Mexico City, 60–67% in Tijuana and San Luis
+  Potosí). The rest are `new`: mostly neighborhoods built after 2010.
+- **Boundary step** (`exact` vs `same_key_changed`, and `overlap` for split AGEBs) needs INEGI's 2010 shapes and is
+  off by default (`USE_2010_POLYGONS = False`).
+- **2010 prediction baseline:** inside each training fold, fit `im_2020 ~ im10_aligned` on AGEBs with a 2010 value;
+  score only on AGEBs with a 2010 value and report that share.
+- **2010 targeting baseline (task 11):** need = 1 − `im10_pct_metro`; AGEBs without a 2010 value get no priority.
 
 ## What re-runs and what does not
 
 | Step | Skipped when | Force with |
 |---|---|---|
 | INEGI download | `ageb_polygons_2020.gpkg` exists | `FORCE_REBUILD_POLYGONS = True` |
+| CONAPO 2010 download (notebook 03) | `data/raw/conapo/IMU_2000_2010.csv` exists | delete the file |
 | Earth Engine extraction | `ageb_alphaearth_2020.parquet` covers every AGEB; otherwise only missing AGEBs are requested, and interrupted runs resume from `data/interim/emb_chunks/` | `FORCE_REEXTRACT = True` |
 
 ## EDA findings (first pass, 14 Nov 2026)
