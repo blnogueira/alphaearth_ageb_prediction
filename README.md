@@ -7,7 +7,7 @@ metro areas from AlphaEarth satellite embeddings. We then use those predictions 
 
 **Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Data](#data) ·
 [Convention for the target](#convention-for-the-target-agreed-14-nov-2026) ·
-[Evaluation splits](#evaluation-splits-agreed-14-nov-2026) · [2010 data](#the-2010-index-and-the-pairing) · [What re-runs](#what-re-runs-and-what-does-not) ·
+[Task 3: evaluation splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [Task 4: 2010 data](#task-4-the-2010-index-and-the-pairing) · [What re-runs](#what-re-runs-and-what-does-not) ·
 [EDA findings](#eda-findings-first-pass-14-nov-2026)
 
 ## Quick start
@@ -44,7 +44,7 @@ not stored yet. To (re-)extract, authenticate once with `earthengine authenticat
 |---|---|---|
 | `01_build_dataset.ipynb` | 1–2: metro areas, shared AGEB list, AlphaEarth extraction, drop funnel, light EDA | the files below, except the two that follow |
 | `02_splits.ipynb` | 3: four frozen evaluation splits (random, spatial blocks, municipalities, cities), QA, tuning rule | `splits_2020.csv` |
-| `03_pair_2010.ipynb` | 4: CONAPO's 2010 index matched to the 2020 AGEBs, rank comparisons, 2010 baseline definition | `ageb_2010_pairing.csv` |
+| `03_pair_2010.ipynb` | 4: CONAPO's 2010 index matched to the 2020 AGEBs (by code, then by boundaries), rank comparisons, 2010 baseline definition | `ageb_2010_pairing.csv` |
 
 Run them in order: 02 and 03 read the files made by 01, and 03 uses the splits from 02 for one optional preview.
 
@@ -116,7 +116,7 @@ scripts, so download in a browser. Methodology and maps:
 | `drop_log.csv` | <1 KB | 5 × 5 | The funnel: how many AGEBs each step removed and why. |
 | `dropped_agebs.csv` | <1 KB | empty | One row per lost AGEB. Empty because no AGEB was lost. |
 | `splits_2020.csv` | ~1 MB | 17,357 × 10 | **The frozen evaluation splits** (`02_splits.ipynb`): for each AGEB, its test fold under each split, plus the block, municipality and metro groups. Never edited; new splits become new columns. |
-| `ageb_2010_pairing.csv` | ~1 MB | 17,357 × 12 | **The 2010 side** (`03_pair_2010.ipynb`): how each AGEB was matched to 2010, its 2010 index flipped to higher = better, and its percentile within its metro in 2010 and 2020. |
+| `ageb_2010_pairing.csv` | ~2 MB | 17,357 × 12 | **The 2010 side** (`03_pair_2010.ipynb`): how each AGEB was matched to 2010 (`match_type`), its 2010 index flipped to higher = better, its percentile within its metro in 2010 and 2020, and the boundary-match details (`iou`, `share_covered`, `n_2010_sources`). |
 
 **Columns of `ageb_dataset_2020.parquet`:**
 
@@ -141,11 +141,17 @@ scripts, so download in a browser. Methodology and maps:
 
 Both are redundant now and can be deleted (`rm -rf data/interim`); the notebook rebuilds them only if it needs to.
 
+**Added for task 4:** `data/interim/inegi_2010/` (70 MB) holds INEGI's 2010 urban AGEB outlines (`AGEB_urb_2010_5.shp`
+with its `.shx`, `.dbf`, `.prj`), used by the boundary step of `03_pair_2010.ipynb`. It is **downloaded by hand**
+(see the table below) and not rebuilt automatically, so delete only `inegi_ageb/` and `emb_chunks/` if you want to
+rerun notebook 03 with the boundary step.
+
 ### Sources that are not stored in the repo
 
 | Source | What we use it for | Where it ends up |
 |---|---|---|
 | INEGI *Marco Geoestadístico 2020* ([product page](https://www.inegi.org.mx/app/biblioteca/ficha.html?upc=889463807469)), one zip per state, ~1.5–2 GB in total | AGEB boundaries | Downloaded by the notebook (section 3), reduced to `ageb_polygons_2020.gpkg`, zips deleted. |
+| INEGI *Marco Geoestadístico 2010. Versión 5.0. Censo de Población y Vivienda 2010* (INEGI product page, button "SHP", 95.7 MB) | 2010 AGEB boundaries, for the boundary step of the 2010 pairing | Downloaded by hand. The download holds five zips; only `mgau2010v5_0.zip` (urban AGEBs, 56,195 outlines) is used, unzipped into `data/interim/inegi_2010/`. |
 | AlphaEarth *Satellite Embedding V1*, `GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL`, 2020 ([catalog](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_SATELLITE_EMBEDDING_V1_ANNUAL), [paper](https://arxiv.org/abs/2507.22291)) | The features: 64 numbers per 10 m pixel summarizing a year of satellite observations | Averaged per AGEB inside Earth Engine (section 7); only the result is stored. |
 
 ## Convention for the target (agreed 14 Nov 2026)
@@ -161,7 +167,7 @@ Both are redundant now and can be deleted (`rm -rf data/interim`); the notebook 
   *need*, e.g. `need = IM_max − predicted im_2020`, so the budget goes to the most marginalized AGEBs. In the robust
   version, the adverse error is *over*-predicting the index.
 
-## Evaluation splits (agreed 14 Nov 2026)
+## Task 3: evaluation splits (agreed 14 Nov 2026)
 
 Every model is evaluated on the **same frozen folds**, read from `data/processed/splits_2020.csv` (never re-drawn
 inside a notebook). All splits use seed **2026**.
@@ -185,17 +191,26 @@ about 4 km (municipalities) and about 60 km (cities): each split removes more of
 **Reporting.** Pooled scores in the city split are dominated by Mexico City (32% of AGEBs), so also report each
 city's score on its own.
 
-## The 2010 index and the pairing
+## Task 4: the 2010 index and the pairing
 
 - **Source:** CONAPO, *Índice de marginación urbana por AGEB 2000–2010*, saved as `data/raw/conapo/IMU_2000_2010.csv`.
   2010 has 43,640 AGEBs nationally and about 15,140 in our 177 municipalities.
 - **Direction:** in 2010, higher `IMU` = **more** marginalized. We use `im10_aligned = −IMU` (higher = better).
 - **Scale and method differ** from 2020 (10 indicators instead of 11, different scale): compare **ranks within a
   metro** or fit a line, never raw values.
-- **Match:** about 85% of 2020 AGEBs keep their 2010 code (about 95% in Mexico City, 60–67% in Tijuana and San Luis
-  Potosí). The rest are `new`: mostly neighborhoods built after 2010.
-- **Boundary step** (`exact` vs `same_key_changed`, and `overlap` for split AGEBs) needs INEGI's 2010 shapes and is
-  off by default (`USE_2010_POLYGONS = False`).
+- **Match, step 1: by code.** 84.5% of 2020 AGEBs (14,672) have the same code in 2010 (about 95% in Mexico City,
+  about 65% in Querétaro).
+- **Match, step 2: by boundaries** (`USE_2010_POLYGONS = True`). INEGI's 2010 AGEB outlines are laid over the 2020
+  ones (both in EPSG:6372). The two maps line up well (median overlap 0.99 for same-code AGEBs).
+  - Same code, outline changed a lot (IoU < 0.8): `same_key_changed`, 630 AGEBs. They keep their 2010 value, flagged.
+    146 of them have IoU < 0.5, i.e. the code now covers mostly different land; consider excluding them in task 5.
+  - New code, but at least 50% of the area was inside 2010 AGEBs (mostly splits of old AGEBs): `overlap`, 451 AGEBs.
+    They get the area-weighted average of the 2010 AGEBs underneath.
+- **Result:** 87.1% of AGEBs (15,123) have a 2010 value: `exact` 14,042 · `same_key_changed` 630 · `overlap` 451.
+  The other 2,234 are `new`: neighborhoods built after 2010, mostly on the edges of fast-growing cities.
+- **Rank comparison:** Spearman between 2010 and 2020 is 0.91 pooled (median 0.90 across metros).
+- **Reproducibility:** the boundary step uses geometry calculations whose last decimals depend on library versions,
+  so the pairing fingerprint can differ between machines. Check the `match_type` counts above instead.
 - **2010 prediction baseline:** inside each training fold, fit `im_2020 ~ im10_aligned` on AGEBs with a 2010 value;
   score only on AGEBs with a 2010 value and report that share.
 - **2010 targeting baseline (task 11):** need = 1 − `im10_pct_metro`; AGEBs without a 2010 value get no priority.
@@ -206,6 +221,7 @@ city's score on its own.
 |---|---|---|
 | INEGI download | `ageb_polygons_2020.gpkg` exists | `FORCE_REBUILD_POLYGONS = True` |
 | CONAPO 2010 download (notebook 03) | `data/raw/conapo/IMU_2000_2010.csv` exists | delete the file |
+| Boundary step (notebook 03) | never skipped while `USE_2010_POLYGONS = True`; needs `data/interim/inegi_2010/AGEB_urb_2010_5.shp` | set `USE_2010_POLYGONS = False` to match by code only |
 | Earth Engine extraction | `ageb_alphaearth_2020.parquet` covers every AGEB; otherwise only missing AGEBs are requested, and interrupted runs resume from `data/interim/emb_chunks/` | `FORCE_REEXTRACT = True` |
 
 ## EDA findings (first pass, 14 Nov 2026)
