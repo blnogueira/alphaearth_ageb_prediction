@@ -29,3 +29,8 @@ dependencies:
   - jupyterlab=4.6
   - ipykernel=6.29
   - nbformat=5.11
+  # mixed-integer optimization (sparse regression, allocation). The pip package includes a size-limited
+  # license that is enough for sparse regression on 64 features; larger models use an academic license.
+  - pip
+  - pip:
+      - gurobipy==13.0.*

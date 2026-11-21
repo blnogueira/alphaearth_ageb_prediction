@@ -5,10 +5,9 @@
 We predict CONAPO's urban marginalization index for AGEBs (census neighborhoods) in Mexico's 17 largest
 metro areas from AlphaEarth satellite embeddings. We then use those predictions to allocate an infrastructure budget.
 
-**Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Data](#data) ·
-[Convention for the target](#convention-for-the-target-agreed-14-nov-2026) ·
-[Task 3: evaluation splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [Task 4: 2010 data](#task-4-the-2010-index-and-the-pairing) · [What re-runs](#what-re-runs-and-what-does-not) ·
-[EDA findings](#eda-findings-first-pass-14-nov-2026)
+**Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Data](#data) ([what it looks like](#what-the-data-looks-like-eda-14-nov-2026)) ·
+[Convention for the target](#convention-for-the-target-agreed-14-nov-2026) · [What re-runs](#what-re-runs-and-what-does-not) ·
+Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026)
 
 ## Quick start
 
@@ -45,16 +44,34 @@ not stored yet. To (re-)extract, authenticate once with `earthengine authenticat
 | `01_build_dataset.ipynb` | 1–2: metro areas, shared AGEB list, AlphaEarth extraction, drop funnel, light EDA | the files below, except the two that follow |
 | `02_splits.ipynb` | 3: four frozen evaluation splits (random, spatial blocks, municipalities, cities), QA, tuning rule | `splits_2020.csv` |
 | `03_pair_2010.ipynb` | 4: CONAPO's 2010 index matched to the 2020 AGEBs (by code, then by boundaries), rank comparisons, 2010 baseline definition | `ageb_2010_pairing.csv` |
+| `04_eval_harness.ipynb` | 5: the shared evaluation harness (four splits, R² and MAE), checked against notebook 03 | no data file (documents `src/`) |
+| `05_baselines.ipynb` | 6: 11 baselines (no satellite, satellite, satellite + 2010 census), go/no-go on the pilot | `results/` for 11 models |
 
-Run them in order: 02 and 03 read the files made by 01, and 03 uses the splits from 02 for one optional preview.
+Run them in order: each notebook reads the files made by the ones before it. Notebooks 05 onwards load saved
+results from `results/` when they exist, so re-running them takes seconds.
 
-Each notebook is self-contained: helpers (funnel logger, INEGI download, Earth Engine extraction with
+**Notebooks 01–03 are self-contained:** helpers (funnel logger, INEGI download, Earth Engine extraction with
 cache) are defined in the notebook, right before the section that uses them. Each data source has a "source card"
 in the section that uses it, with the institution, links and known quirks.
 
+**From notebook 04 on, shared code lives in `src/`,** because every model must be evaluated the same way. Each
+notebook explains the code it uses and shows its results; the notebook must be opened from the project root.
+
+| File | What it contains |
+|---|---|
+| `src/data.py` | Paths, constants (`SEED = 2026`, `IM_SD = 4.635`), feature lists, and `load_table()`: dataset + splits + 2010 pairing (including `census_2010`) in one table |
+| `src/evaluate.py` | The harness: `inner_cv` (copied from notebook 02), `run_model` (runs a model on every fold and saves it), `score`, `score_by_city`, `compare` |
+| `src/models/baselines.py` | The task 6 baselines, in three groups: `NO_SATELLITE`, `SATELLITE`, `SATELLITE_CENSUS` |
+| `src/models/sparse.py` | Sparse regression with Gurobi (task 7, in progress) |
+
+**Adding a model.** A model is any function `fit_predict(train, test, cv, groups) -> (pred, info)`: fit on `train`
+only, tune on the inner split `(cv, groups)`, return one prediction per test row and a dict of anything worth keeping
+per fold. Put it in the file of its family under `src/models/` and run it with
+`run_model("name", fit_predict, load_table())`. Notebook 04, section 9, has a full example.
+
 The earlier pilots (Mexico City with 800 AGEBs, Brazil) live in a local `pilot/` folder that is **not** in git.
 Nothing in the main notebook depends on them; their key result (R² ≈ 0.46 on spatial blocks in Mexico City) is
-quoted in the EDA findings below.
+quoted in the EDA section of Data below.
 
 ## Data
 
@@ -64,11 +81,17 @@ The folder follows a **raw → interim → processed** logic:
 data/
   raw/conapo/     official files, exactly as downloaded            (in git, 16 MB)
   interim/        working leftovers, rebuilt automatically         (NOT in git, ~90 MB)
-  processed/      what the notebook produces and everyone uses     (in git, 39 MB)
+  processed/      what the notebooks produce and everyone uses     (in git, 39 MB)
+results/          held-out predictions of every model              (in git, ~11 MB)
 ```
 
-**If you only need to model, read `data/processed/ageb_dataset_2020.parquet`.** Everything else is there for
-reproducibility, maps and splits.
+**If you only need to model, use `load_table()` from `src/data.py`** (dataset + splits + 2010 pairing in one
+table), or read `data/processed/ageb_dataset_2020.parquet` directly. Everything else is there for reproducibility,
+maps and splits.
+
+This section goes from the files to what is in them: the official sources (`raw/`), what the notebooks build from
+them (`processed/`), the model outputs (`results/`), leftovers and external sources, and finally **what the data
+looks like**: the EDA findings that shaped the modeling choices.
 
 ### `data/raw/conapo/`: official files
 
@@ -116,7 +139,7 @@ scripts, so download in a browser. Methodology and maps:
 | `drop_log.csv` | <1 KB | 5 × 5 | The funnel: how many AGEBs each step removed and why. |
 | `dropped_agebs.csv` | <1 KB | empty | One row per lost AGEB. Empty because no AGEB was lost. |
 | `splits_2020.csv` | ~1 MB | 17,357 × 10 | **The frozen evaluation splits** (`02_splits.ipynb`): for each AGEB, its test fold under each split, plus the block, municipality and metro groups. Never edited; new splits become new columns. |
-| `ageb_2010_pairing.csv` | ~2 MB | 17,357 × 12 | **The 2010 side** (`03_pair_2010.ipynb`): how each AGEB was matched to 2010 (`match_type`), its 2010 index flipped to higher = better, its percentile within its metro in 2010 and 2020, and the boundary-match details (`iou`, `share_covered`, `n_2010_sources`). |
+| `ageb_2010_pairing.csv` | ~2 MB | 17,357 × 15 | **The 2010 side** (`03_pair_2010.ipynb`): how each AGEB was matched to 2010 (`match_type`), its 2010 index flipped to higher = better, its percentile within its metro in 2010 and 2020, the boundary-match details (`iou`, `share_covered`, `n_2010_sources`), and `census_2010` (own 2010 value, or the neighbors' for AGEBs created after 2010) with `census_source` and `census_km`. |
 
 **Columns of `ageb_dataset_2020.parquet`:**
 
@@ -133,6 +156,18 @@ scripts, so download in a browser. Methodology and maps:
 | `emb_mean_A00` … `emb_mean_A63` | Average AlphaEarth 2020 embedding over the AGEB's 10 m pixels. |
 | `emb_std_A00` … `emb_std_A63` | Standard deviation of each band across those pixels: how *mixed* the AGEB is. |
 | `n_pixels`, `low_pixels` | Valid 10 m pixels read; flag for fewer than 20 (no AGEB is flagged). |
+
+### `results/`: held-out predictions of every model (in git)
+
+Written by `run_model` (notebook 04 onwards), one pair of files per model:
+
+| File | Shape | What it is |
+|---|---|---|
+| `results/predictions/<model>.parquet` | 4 × 17,357 rows | `key`, `split`, `fold`, `y_pred`: each AGEB predicted once per split, by the model fit without its fold. Join on `key` with `load_table()` for the true value. |
+| `results/fold_info/<model>.csv` | 32 rows | one row per split and outer fold: `n_train`, `n_test`, `seconds`, and what the model reported (e.g. the chosen `alpha`) |
+
+These files are what later tasks use: the allocation needs held-out predictions and errors for every AGEB, and
+reads them from here instead of refitting.
 
 ### `data/interim/`: working leftovers (not in git)
 
@@ -154,6 +189,148 @@ rerun notebook 03 with the boundary step.
 | INEGI *Marco Geoestadístico 2010. Versión 5.0. Censo de Población y Vivienda 2010* (INEGI product page, button "SHP", 95.7 MB) | 2010 AGEB boundaries, for the boundary step of the 2010 pairing | Downloaded by hand. The download holds five zips; only `mgau2010v5_0.zip` (urban AGEBs, 56,195 outlines) is used, unzipped into `data/interim/inegi_2010/`. |
 | AlphaEarth *Satellite Embedding V1*, `GOOGLE/SATELLITE_EMBEDDING/V1/ANNUAL`, 2020 ([catalog](https://developers.google.com/earth-engine/datasets/catalog/GOOGLE_SATELLITE_EMBEDDING_V1_ANNUAL), [paper](https://arxiv.org/abs/2507.22291)) | The features: 64 numbers per 10 m pixel summarizing a year of satellite observations | Averaged per AGEB inside Earth Engine (section 7); only the result is stored. |
 
+### What the data looks like (EDA, 14 Nov 2026)
+
+Internal notes from the first look at the data, before any modeling. Most numbers come from sections 9–11 of
+`01_build_dataset.ipynb`. Points marked *(side analysis)* were computed outside the notebook and are not yet in it.
+
+#### 1. The sample is complete and clean
+
+- **17,357 AGEBs, 50.8 million people**, in 17 metro areas, 177 municipalities and 18 states.
+- **No AGEB was lost in any join.** Of CONAPO's 50,790 urban AGEBs, 33,433 are outside the 17 metros (a scope
+  choice), and every one of the remaining 17,357 has an index, an INEGI polygon, a valid geometry and satellite pixels.
+  For the paper: *the only filter was geographic scope*.
+- For reference, 1,254 INEGI urban AGEBs in these metros have no CONAPO index (CONAPO skips AGEBs with very few
+  dwellings or confidential data). They have no label, so they were never candidates.
+- **Pixel quality is good.** The smallest AGEB has 52 valid 10 m pixels, the median about 3,200. Pixel
+  coverage matches polygon area (pixels × 100 m² ≈ area), so no AGEB has missing satellite data. The `low_pixels`
+  flag (< 20 pixels) is empty.
+- The cut-off between metro #17 (Culiacán, 1,003,530 people) and #18 (Morelia) is only 14,826 people. Any top-k
+  rule would face this; we document it rather than tune it.
+
+#### 2. Mexico City dominates the sample
+
+| Metro | AGEBs | Share |
+|---|---|---|
+| Ciudad de México | 5,573 | 32% |
+| Monterrey | 2,008 | 12% |
+| Guadalajara | 1,790 | 10% |
+| Puebla-Tlaxcala | 850 | 5% |
+| The other 13 metros | 382–748 each | 2–4% each |
+
+**Implications.** (a) Pooled metrics will mostly reflect Mexico City, so we should also report results per city.
+(b) In the held-out-city setting, the fold that leaves Mexico City out trains on a third less data.
+
+#### 3. The label (`im_2020`)
+
+- **Distribution.** Most AGEBs sit between about 118 and 125 (median 121.9 in our sample). There is a **long
+  left tail** of very marginalized AGEBs, down to 90 (the national minimum is 53). These rare, extreme AGEBs are
+  exactly the ones the program cares about most, and they will weigh heavily on squared-error models: a reason
+  to test median and robust regression.
+- **By grade:** 4,760 *Muy bajo* · 5,685 *Bajo* · 4,494 *Medio* · 1,754 *Alto* · 664 *Muy alto*. Only 14% of
+  our AGEBs are *Alto* or *Muy alto*: big cities are better off than the national average.
+- **Metros differ.** Share of AGEBs graded *Alto* or *Muy alto*:
+
+  | Most marginalized metros | Least marginalized metros |
+  |---|---|
+  | Puebla-Tlaxcala 31%, León 29%, Toluca 28%, Cuernavaca 18% | Aguascalientes 3%, Monterrey 3%, Saltillo 4%, San Luis Potosí 4%, Mexicali 5% |
+
+- **Most of the variation is within municipalities.** Metro averages explain only 10% of the variance of
+  `im_2020`, and municipality averages 26%. **74% of the variation is between neighborhoods of the same
+  municipality.** This is the most important finding for the project: municipal data misses most of the inequality,
+  so there is real room for a neighborhood-level model to add value. The 26% is also an upper bound on what the
+  "municipal index" baseline can achieve.
+
+#### 4. Simple geography
+
+- **Distance to the metro center is the clearest simple signal** (Spearman −0.27): the farther from the
+  population-weighted center, the lower the index. The maps show it: in Mexico City the most marginalized AGEBs
+  cluster on the eastern and southern edges, while Monterrey is mostly well off with marginalized pockets on its
+  outskirts. The *coordinates only* baseline will capture this center–periphery pattern, so the satellite has to
+  beat it.
+- **Density on its own is almost unrelated to the index** (Spearman +0.05). Dense AGEBs can be well-off central
+  neighborhoods or crowded informal settlements, so the *density only* baseline should be weak.
+- **Outliers worth knowing about:**
+  - 194 AGEBs have fewer than 100 residents (often industrial or peri-urban areas). They are candidates for the
+    robust and median regressions.
+  - **San Felipe**: 16 AGEBs of a coastal town 180 km from Mexicali's center, included because the whole municipality
+    of Mexicali is a metro. They form an isolated cluster, which matters for spatial blocks.
+  - Mexico City's metro also reaches small towns 60+ km away (e.g. Atotonilco de Tula, Progreso).
+
+#### 5. The AlphaEarth embeddings
+
+- **The signal exists but is spread out.** No single band is strongly related to the index: the largest
+  Spearman correlations are about ±0.35. The information is in the combination of bands, which is why a simple
+  ridge on the 64 means already reaches R² ≈ 0.5 (see point 7).
+- **The spread features (std) matter.** The single feature most correlated with the index is a standard deviation
+  (`emb_std_A01`, +0.35), and three std features are in the top ten. How *mixed* a neighborhood is carries
+  information beyond its average appearance. Keep both means and stds as candidate features.
+- **The 64 bands are redundant.** After principal component analysis (PCA), 8 components explain 80% of the
+  variance, 13 explain 90% and 19 explain 95%. Good news for sparse regression (a 5–20 feature model may keep most of
+  the signal), but among correlated bands *which* one gets selected may change from sample to sample, so
+  feature-selection stability needs to be checked.
+- **The embeddings recognize the city.** In the PC1 × PC2 plot (the two directions along which AGEBs differ the
+  most, together 46% of the variance) the metros form clear groups: the northern desert cities (Juárez, Mexicali,
+  Tijuana) on one side, the central cities (Mexico City, Puebla-Tlaxcala, Toluca) on the other, Mérida and Monterrey
+  in their own regions. The largest source of variation in the embeddings is *which region of Mexico* (climate,
+  vegetation, soil), not living conditions. Within a city, PC1 also tracks the center–periphery pattern, which is
+  why the most marginalized AGEBs cluster on one side of the plot. **This is the main risk of the project:** in
+  the held-out-city setting a model may confuse "looks like a northern city" with "is well off". Expect lower accuracy
+  there, especially for the most distinctive cities.
+
+#### 6. How homogeneous the AGEBs are
+
+- **Every AlphaEarth pixel vector has length 1.** Averaging the pixels of an AGEB gives a vector of length ≤ 1:
+  close to 1 if all pixels look alike, shorter if they point in different directions. In fact
+  *sum of the 64 band variances = 1 − (length of the mean)²*, which is why the plot of "length of the mean" against
+  "average std" is an almost perfect curve: they measure the same thing.
+- **AGEBs are quite homogeneous inside.** The median length is 0.94 (90% between 0.90 and 0.97), meaning the
+  typical pixel is about 20° away from its AGEB's average direction. To the satellite, a typical AGEB is one
+  consistent kind of place. *(There is no published benchmark to say whether this is more or less than "normal";
+  these are within-sample comparisons.)*
+- **Size is the main driver of heterogeneity** *(side analysis)*: correlation −0.54 between the length of the mean
+  and log area. Larger AGEBs are more mixed. **So the std features partly encode AGEB size**, which matters when
+  comparing them with the area and density baselines.
+- **Marginalization has a weak but consistent link** *(side analysis)*: correlation −0.10, and −0.09 after
+  controlling for area and metro. Among the largest AGEBs (top area quintile), the best-off are the most mixed
+  (median length 0.900 for *Muy bajo*) and the most marginalized the most uniform (0.933 for *Muy alto*). A
+  plausible reading: large wealthy areas mix houses, gardens, parks and campuses, while large marginalized areas are
+  continuous self-built housing. Among small AGEBs there is no difference.
+- **By metro** *(side analysis)*: Tijuana (0.922) and Querétaro (0.929) are the most heterogeneous; Mexico City and
+  Mexicali (0.953) the most homogeneous (dense, continuous, flat urban fabric).
+- **Idea to test in modeling:** compare *64 means + area* against *64 means + 64 stds*. If the std model wins only
+  because it carries size, the simpler model is preferable.
+
+#### 7. Sanity check against the pilot
+
+Ridge regression on the 64 mean bands, Mexico City only:
+
+| | Random 5-fold R² | Spatial blocks R² |
+|---|---|---|
+| Pilot (800 AGEBs, 30 m) | 0.56 | 0.46 |
+| Full data (5,573 AGEBs, 10 m) | **0.52** | **0.37** |
+
+The random-fold number is almost the same as the pilot, which confirms the joins and the label are right. The
+spatial number is lower but in the same range: our 10 spatial blocks now cover the whole metro area, so each
+held-out block is larger and more different from the training data. This is a sanity check, not the evaluation
+(that is task 5).
+
+#### What this means for the next tasks
+
+| Task | Takeaway |
+|---|---|
+| 3. Splits | Mexico City is 32% of the sample, so report per-city results. San Felipe and other remote towns form isolated spatial clusters. |
+| 5–6. Harness and baselines | Expect *coordinates only* to be a real competitor (center–periphery) and *density only* to be weak. The municipal baseline is capped near R² ≈ 0.26. |
+| 7. Sparse regression | Bands are redundant (8 PCs → 80%), so small models are promising; check selection stability. |
+| 8. Median and robust regression | The long left tail of very marginalized AGEBs and 194 near-empty AGEBs are where they should help. |
+| Held-out cities | Embeddings encode the city, so expect the largest accuracy drop in this setting. |
+| Features | Keep means and stds, but test whether stds add more than area. |
+| 10–13. Allocation | Only 14% of AGEBs are *Alto*/*Muy alto*, concentrated in Puebla-Tlaxcala, León, Toluca and Mexico City's periphery. |
+
+*Task numbers follow the project plan: 5 harness, 6 baselines, 7 sparse, 8 median and robust, 9 stable regression,
+10–13 allocation. The table above was written before modeling; Task 6 above checks these expectations (coordinates
+were a competitor only in the random split; the municipal baseline reached 0.19).*
+
 ## Convention for the target (agreed 14 Nov 2026)
 
 - **We predict `im_2020` exactly as CONAPO publishes it.** No flip, no standardization.
@@ -163,9 +340,19 @@ rerun notebook 03 with the boundary step.
   the SD over all 50,790 urban AGEBs (`IM_SD_NATIONAL` in the notebook).
 - **The 2010 index is the exception:** CONAPO published it the other way round (higher = *more* marginalized).
   `03_pair_2010.ipynb` flips it, and only the flipped column `im10_aligned` should be used.
-- **The direction only matters in the allocation (task 11).** There the predicted index is turned into a positive
+- **The direction only matters in the allocation (tasks 10–13).** There the predicted index is turned into a positive
   *need*, e.g. `need = IM_max − predicted im_2020`, so the budget goes to the most marginalized AGEBs. In the robust
   version, the adverse error is *over*-predicting the index.
+
+## What re-runs and what does not
+
+| Step | Skipped when | Force with |
+|---|---|---|
+| INEGI download | `ageb_polygons_2020.gpkg` exists | `FORCE_REBUILD_POLYGONS = True` |
+| CONAPO 2010 download (notebook 03) | `data/raw/conapo/IMU_2000_2010.csv` exists | delete the file |
+| Boundary step (notebook 03) | never skipped while `USE_2010_POLYGONS = True`; needs `data/interim/inegi_2010/AGEB_urb_2010_5.shp`, the **only input not in git** | set `USE_2010_POLYGONS = False` to match by code only (then do not save over `ageb_2010_pairing.csv`). Notebook 03 does not need to be rerun to use its result: the CSV and its outputs are saved |
+| Earth Engine extraction | `ageb_alphaearth_2020.parquet` covers every AGEB; otherwise only missing AGEBs are requested, and interrupted runs resume from `data/interim/emb_chunks/` | `FORCE_REEXTRACT = True` |
+| Fitting a model (notebooks 05 onwards) | `results/predictions/<model>.parquet` and `results/fold_info/<model>.csv` exist | `run_model(..., overwrite=True)`, or delete the two files |
 
 ## Task 3: evaluation splits (agreed 14 Nov 2026)
 
@@ -212,152 +399,100 @@ city's score on its own.
 - **Reproducibility:** the boundary step uses geometry calculations whose last decimals depend on library versions,
   so the pairing fingerprint can differ between machines. Check the `match_type` counts above instead.
 - **2010 prediction baseline:** inside each training fold, fit `im_2020 ~ im10_aligned` on AGEBs with a 2010 value;
-  score only on AGEBs with a 2010 value and report that share.
-- **2010 targeting baseline (task 11):** need = 1 − `im10_pct_metro`; AGEBs without a 2010 value get no priority.
+  score only on AGEBs with a 2010 value and report that share. *Kept in notebook 04 as a check of the harness.*
+- **`census_2010`, the 2010 census for every AGEB** (section 8.1): the AGEB's own `im10_aligned`, or, for the 2,234
+  AGEBs created after 2010, the inverse-distance average of the 5 nearest AGEBs of its metro with a 2010 value
+  (median distance 1.2 km). It ranks the new AGEBs much less well than an own value ranks the others (Spearman 0.56
+  against 0.91). This is the 2010 baseline of notebook 05, scored on all AGEBs.
+- **2010 targeting baseline (allocation):** need = 1 − `im10_pct_metro`; AGEBs without a 2010 value get no priority.
+  *Open decision: `census_2010` estimates those AGEBs from their neighbors instead; one convention should be used for
+  both prediction and allocation.*
 
-## What re-runs and what does not
+## Task 5: the evaluation harness
 
-| Step | Skipped when | Force with |
-|---|---|---|
-| INEGI download | `ageb_polygons_2020.gpkg` exists | `FORCE_REBUILD_POLYGONS = True` |
-| CONAPO 2010 download (notebook 03) | `data/raw/conapo/IMU_2000_2010.csv` exists | delete the file |
-| Boundary step (notebook 03) | never skipped while `USE_2010_POLYGONS = True`; needs `data/interim/inegi_2010/AGEB_urb_2010_5.shp` | set `USE_2010_POLYGONS = False` to match by code only |
-| Earth Engine extraction | `ageb_alphaearth_2020.parquet` covers every AGEB; otherwise only missing AGEBs are requested, and interrupted runs resume from `data/interim/emb_chunks/` | `FORCE_REEXTRACT = True` |
+`04_eval_harness.ipynb` documents and checks `src/evaluate.py`.
 
-## EDA findings (first pass, 14 Nov 2026)
+- **Same folds, same tuning, same scores for every model.** `run_model` fits each model 32 times (5 random + 5
+  spatial + 5 municipal + 17 city folds), tunes it on the inner split of `inner_cv`, checks that no AGEB is in both
+  training and test, and saves the predictions. If the files exist, it only loads them (`overwrite=True` refits).
+- **Scores** (`score`), computed on the pooled test predictions of each split:
 
-Internal notes from the first look at the data, before any modeling. Most numbers come from sections 9–11 of
-`01_build_dataset.ipynb`. Points marked *(side analysis)* were computed outside the notebook and are not yet in it.
-
-### 1. The sample is complete and clean
-
-- **17,357 AGEBs, 50.8 million people**, in 17 metro areas, 177 municipalities and 18 states.
-- **No AGEB was lost in any join.** Of CONAPO's 50,790 urban AGEBs, 33,433 are outside the 17 metros (a scope
-  choice), and every one of the remaining 17,357 has an index, an INEGI polygon, a valid geometry and satellite pixels.
-  For the paper: *the only filter was geographic scope*.
-- For reference, 1,254 INEGI urban AGEBs in these metros have no CONAPO index (CONAPO skips AGEBs with very few
-  dwellings or confidential data). They have no label, so they were never candidates.
-- **Pixel quality is good.** The smallest AGEB has 52 valid 10 m pixels, the median about 3,200. Pixel
-  coverage matches polygon area (pixels × 100 m² ≈ area), so no AGEB has missing satellite data. The `low_pixels`
-  flag (< 20 pixels) is empty.
-- The cut-off between metro #17 (Culiacán, 1,003,530 people) and #18 (Morelia) is only 14,826 people. Any top-k
-  rule would face this; we document it rather than tune it.
-
-### 2. Mexico City dominates the sample
-
-| Metro | AGEBs | Share |
-|---|---|---|
-| Ciudad de México | 5,573 | 32% |
-| Monterrey | 2,008 | 12% |
-| Guadalajara | 1,790 | 10% |
-| Puebla-Tlaxcala | 850 | 5% |
-| The other 13 metros | 382–748 each | 2–4% each |
-
-**Implications.** (a) Pooled metrics will mostly reflect Mexico City, so we should also report results per city.
-(b) In the held-out-city setting, the fold that leaves Mexico City out trains on a third less data.
-
-### 3. The label (`im_2020`)
-
-- **Distribution.** Most AGEBs sit between about 118 and 125 (median 121.9 in our sample). There is a **long
-  left tail** of very marginalized AGEBs, down to 90 (the national minimum is 53). These rare, extreme AGEBs are
-  exactly the ones the program cares about most, and they will weigh heavily on squared-error models: a reason
-  to test median and robust regression.
-- **By grade:** 4,760 *Muy bajo* · 5,685 *Bajo* · 4,494 *Medio* · 1,754 *Alto* · 664 *Muy alto*. Only 14% of
-  our AGEBs are *Alto* or *Muy alto*: big cities are better off than the national average.
-- **Metros differ.** Share of AGEBs graded *Alto* or *Muy alto*:
-
-  | Most marginalized metros | Least marginalized metros |
+  | Column | Meaning |
   |---|---|
-  | Puebla-Tlaxcala 31%, León 29%, Toluca 28%, Cuernavaca 18% | Aguascalientes 3%, Monterrey 3%, Saltillo 4%, San Luis Potosí 4%, Mexicali 5% |
+  | `R2` | share of the variance of `im_2020` explained |
+  | `MAE`, `MAE_in_SD` | mean absolute error in index points, and divided by 4.635 |
+  | `n_scored`, `share_scored` | AGEBs with a prediction (below 100% only for models that return NaN) |
+  | `R2_fold_sd` | spread of the R² across folds |
+  | `R2_within_city_median` | R² inside each metro, median over the 17: does the model rank neighborhoods *within* a city? |
 
-- **Most of the variation is within municipalities.** Metro averages explain only 10% of the variance of
-  `im_2020`, and municipality averages 26%. **74% of the variation is between neighborhoods of the same
-  municipality.** This is the most important finding for the project: municipal data misses most of the inequality,
-  so there is real room for a neighborhood-level model to add value. The 26% is also an upper bound on what the
-  "municipal index" baseline can achieve.
+  `subset="has_2010"` or `"new"` scores only AGEBs with or without a 2010 value; `score_by_city` gives each metro.
+- **Checks.** Predicting the training mean gives R² ≈ 0 in every split. The 2010 line of notebook 03, run through the
+  harness, reproduces its numbers exactly (R² 0.781 / 0.781 / 0.780 / 0.778).
+- **Reading MAE.** The index sits mostly between 118 and 125 in our sample. Predicting the average everywhere gives an
+  MAE of 2.4 points (0.52 SD); the best satellite model 1.56 (0.34 SD); the 2010 value of the same AGEB 0.96 (0.21 SD).
 
-### 4. Simple geography
+## Task 6: baselines (findings, 21 Nov 2026)
 
-- **Distance to the metro center is the clearest simple signal** (Spearman −0.27): the farther from the
-  population-weighted center, the lower the index. The maps show it: in Mexico City the most marginalized AGEBs
-  cluster on the eastern and southern edges, while Monterrey is mostly well off with marginalized pockets on its
-  outskirts. The *coordinates only* baseline will capture this center–periphery pattern, so the satellite has to
-  beat it.
-- **Density on its own is almost unrelated to the index** (Spearman +0.05). Dense AGEBs can be well-off central
-  neighborhoods or crowded informal settlements, so the *density only* baseline should be weak.
-- **Outliers worth knowing about:**
-  - 194 AGEBs have fewer than 100 residents (often industrial or peri-urban areas). They are candidates for the
-    robust and median regressions.
-  - **San Felipe**: 16 AGEBs of a coastal town 180 km from Mexicali's center, included because the whole municipality
-    of Mexicali is a metro. They form an isolated cluster, which matters for spatial blocks.
-  - Mexico City's metro also reaches small towns 60+ km away (e.g. Atotonilco de Tula, Progreso).
+`05_baselines.ipynb`. All numbers are R² on all 17,357 AGEBs unless stated.
 
-### 5. The AlphaEarth embeddings
+**What was tested.**
 
-- **The signal exists but is spread out.** No single band is strongly related to the index: the largest
-  Spearman correlations are about ±0.35. The information is in the combination of bands, which is why a simple
-  ridge on the 64 means already reaches R² ≈ 0.5 (see point 7).
-- **The spread features (std) matter.** The single feature most correlated with the index is a standard deviation
-  (`emb_std_A01`, +0.35), and three std features are in the top ten. How *mixed* a neighborhood is carries
-  information beyond its average appearance. Keep both means and stds as candidate features.
-- **The 64 bands are redundant.** After principal component analysis (PCA), 8 components explain 80% of the
-  variance, 13 explain 90% and 19 explain 95%. Good news for sparse regression (a 5–20 feature model may keep most of
-  the signal), but among correlated bands *which* one gets selected may change from sample to sample, so
-  feature-selection stability needs to be checked.
-- **The embeddings recognize the city.** In the PC1 × PC2 plot (the two directions along which AGEBs differ the
-  most, together 46% of the variance) the metros form clear groups: the northern desert cities (Juárez, Mexicali,
-  Tijuana) on one side, the central cities (Mexico City, Puebla-Tlaxcala, Toluca) on the other, Mérida and Monterrey
-  in their own regions. The largest source of variation in the embeddings is *which region of Mexico* (climate,
-  vegetation, soil), not living conditions. Within a city, PC1 also tracks the center–periphery pattern, which is
-  why the most marginalized AGEBs cluster on one side of the plot. **This is the main risk of the project:** in
-  the held-out-city setting a model may confuse "looks like a northern city" with "is well off". Expect lower accuracy
-  there, especially for the most distinctive cities.
-
-### 6. How homogeneous the AGEBs are
-
-- **Every AlphaEarth pixel vector has length 1.** Averaging the pixels of an AGEB gives a vector of length ≤ 1:
-  close to 1 if all pixels look alike, shorter if they point in different directions. In fact
-  *sum of the 64 band variances = 1 − (length of the mean)²*, which is why the plot of "length of the mean" against
-  "average std" is an almost perfect curve: they measure the same thing.
-- **AGEBs are quite homogeneous inside.** The median length is 0.94 (90% between 0.90 and 0.97), meaning the
-  typical pixel is about 20° away from its AGEB's average direction. To the satellite, a typical AGEB is one
-  consistent kind of place. *(There is no published benchmark to say whether this is more or less than "normal";
-  these are within-sample comparisons.)*
-- **Size is the main driver of heterogeneity** *(side analysis)*: correlation −0.54 between the length of the mean
-  and log area. Larger AGEBs are more mixed. **So the std features partly encode AGEB size**, which matters when
-  comparing them with the area and density baselines.
-- **Marginalization has a weak but consistent link** *(side analysis)*: correlation −0.10, and −0.09 after
-  controlling for area and metro. Among the largest AGEBs (top area quintile), the best-off are the most mixed
-  (median length 0.900 for *Muy bajo*) and the most marginalized the most uniform (0.933 for *Muy alto*). A
-  plausible reading: large wealthy areas mix houses, gardens, parks and campuses, while large marginalized areas are
-  continuous self-built housing. Among small AGEBs there is no difference.
-- **By metro** *(side analysis)*: Tijuana (0.922) and Querétaro (0.929) are the most heterogeneous; Mexico City and
-  Mexicali (0.953) the most homogeneous (dense, continuous, flat urban fabric).
-- **Idea to test in modeling:** compare *64 means + area* against *64 means + 64 stds*. If the std model wins only
-  because it carries size, the simpler model is preferable.
-
-### 7. Sanity check against the pilot
-
-Ridge regression on the 64 mean bands, Mexico City only:
-
-| | Random 5-fold R² | Spatial blocks R² |
-|---|---|---|
-| Pilot (800 AGEBs, 30 m) | 0.56 | 0.46 |
-| Full data (5,573 AGEBs, 10 m) | **0.52** | **0.37** |
-
-The random-fold number is almost the same as the pilot, which confirms the joins and the label are right. The
-spatial number is lower but in the same range: our 10 spatial blocks now cover the whole metro area, so each
-held-out block is larger and more different from the training data. This is a sanity check, not the evaluation
-(that is task 5).
-
-### What this means for the next tasks
-
-| Task | Takeaway |
+| Group | Models |
 |---|---|
-| 3. Splits | Mexico City is 32% of the sample, so report per-city results. San Felipe and other remote towns form isolated spatial clusters. |
-| 5–6. Baselines | Expect *coordinates only* to be a real competitor (center–periphery) and *density only* to be weak. The municipal baseline is capped near R² ≈ 0.26. |
-| 8. Sparse regression | Bands are redundant (8 PCs → 80%), so small models are promising; check selection stability. |
-| 9. Median and robust regression | The long left tail of very marginalized AGEBs and 194 near-empty AGEBs are where they should help. |
-| Held-out cities | Embeddings encode the city, so expect the largest accuracy drop in this setting. |
-| Features | Keep means and stds, but test whether stds add more than area. |
-| 11. Allocation | Only 14% of AGEBs are *Alto*/*Muy alto*, concentrated in Puebla-Tlaxcala, León, Toluca and Mexico City's periphery. |
+| No satellite | `coords` (boosting on longitude, latitude), `density` (boosting on log density), `municipal` (line on the 2020 municipal index), `census_2010` (line on the 2010 census, below) |
+| Satellite | `ridge_mean64` (64 means; the pilot's model), `ridge`, `lasso`, `rf`, `boosting` (128 features: 64 means + 64 standard deviations) |
+| Satellite + census | `ridge_census`, `boosting_census`: 128 features + `census_2010`, for the satellite models best in at least one split |
+
+**`census_2010`, the old census for every AGEB.** The AGEB's own 2010 value when it existed in 2010 (87.1%);
+otherwise the inverse-distance average of the 2010 values of the 5 nearest AGEBs of its metro (median distance
+1.2 km). It is defined in `03_pair_2010.ipynb` (section 8.1) and saved in `ageb_2010_pairing.csv`, so that prediction
+and allocation can share one definition of the 2010 status quo.
+
+**Results** (R², all AGEBs):
+
+| Model | random | spatial | municipalities | cities |
+|---|---|---|---|---|
+| `coords` | 0.46 | 0.29 | 0.00 | −1.87 |
+| `density` | 0.01 | 0.01 | −0.00 | −0.02 |
+| `municipal` | 0.19 | 0.19 | 0.19 | 0.18 |
+| `census_2010` | 0.66 | 0.66 | 0.66 | 0.66 |
+| `ridge_mean64` | 0.44 | 0.42 | 0.33 | 0.29 |
+| `ridge` | 0.49 | 0.48 | 0.41 | **0.38** |
+| `lasso` | 0.49 | 0.48 | 0.41 | 0.33 |
+| `rf` | 0.52 | 0.48 | 0.41 | 0.33 |
+| `boosting` | **0.58** | **0.53** | **0.44** | 0.33 |
+| `ridge_census` | 0.71 | 0.71 | 0.69 | 0.67 |
+| `boosting_census` | **0.75** | **0.72** | **0.70** | **0.68** |
+
+**Findings.**
+
+1. **The satellite beats every rule without imagery** in the honest splits. Location looks good only in the random
+   split, where each test AGEB has neighbors in training, and collapses for unseen cities. Density explains nothing.
+2. **Which satellite model is best depends on the split.** Boosting wins when the test area has neighbors in training;
+   ridge is the most robust for an unseen city. The standard deviations add 0.05–0.08 to ridge in every split.
+3. **The 2010 census vs the satellite** (spatial split):
+
+   | | AGEBs with a 2010 value (15,123) | AGEBs created after 2010 (2,234) |
+   |---|---|---|
+   | `census_2010` | **0.78** (own value) | 0.33 (neighbors' value) |
+   | `boosting` | 0.54 | **0.50** |
+   | `boosting_census` | **0.79** | **0.53** |
+
+   Where the AGEB existed in 2010, its own old value is hard to beat, and the satellite adds little (it even lowers
+   R² slightly for unseen cities: 0.75 against 0.78). Where the AGEB is new, the satellite clearly beats the
+   neighbors' 2010 value, which on average *underestimates* the conditions of the new AGEBs. Satellite + census is
+   the best baseline overall, and almost all its gain comes from the 12.9% of AGEBs the 2010 census misses.
+4. **Inside each city** (median within-city R², spatial): satellite 0.44, census 0.61, satellite + census 0.67,
+   location 0.11, municipal index ≈ 0. The satellite ranks best where neighborhoods differ most (Spearman 0.82 between
+   a metro's spread of the index and its R²); low scores in uniform metros (Aguascalientes, Monterrey, Saltillo) say
+   more about how little there is to rank than about the model.
+5. **Go/no-go: go.** `ridge_mean64` scores 0.41 on Mexico City with spatial blocks (pilot: 0.46); the satellite beats
+   the rules without imagery; it keeps R² 0.38 in a city never seen in training.
+
+**Framing for the paper.** The satellite does not replace a census where one exists. Its value is in the places the
+last census missed, the newest neighborhoods, and combined with the old census it gives the best estimate for every
+AGEB.
+
+**Open decision.** `census_2010` assumes a planner knows the new AGEBs exist and estimates them from their neighbors;
+the current targeting convention gives them no priority. One definition should be chosen and used in both
+prediction and allocation.
