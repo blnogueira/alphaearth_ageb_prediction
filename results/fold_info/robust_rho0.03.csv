@@ -1,0 +1,6 @@
+split,fold,n_train,n_test,seconds
+fold_spatial,0,13886,3471,0.34
+fold_spatial,1,13889,3468,0.36
+fold_spatial,2,13884,3473,0.35
+fold_spatial,3,13883,3474,0.33
+fold_spatial,4,13886,3471,0.34
