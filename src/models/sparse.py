@@ -14,13 +14,17 @@ import gurobipy as gp
 import numpy as np
 import pandas as pd
 from gurobipy import GRB
+from sklearn.compose import ColumnTransformer
+from sklearn.decomposition import PCA
+from sklearn.ensemble import HistGradientBoostingRegressor
 from sklearn.linear_model import Ridge, lasso_path
 from sklearn.model_selection import GridSearchCV
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from src.data import EMB_ALL, EMB_MEAN, RESULTS, SEED, TARGET
+from src.data import EMB_ALL, EMB_MEAN, RESULTS, SEED, SPLIT_COLS, TARGET
 from src.evaluate import inner_cv
-from src.models.baselines import RIDGE_ALPHAS
+from src.models.baselines import BOOSTING, RIDGE_ALPHAS, sklearn_model
 
 TIME_LIMIT = 60          # seconds per solve
 STATUS = {GRB.OPTIMAL: "optimal", GRB.TIME_LIMIT: "time_limit", GRB.SUBOPTIMAL: "suboptimal"}
@@ -196,3 +200,55 @@ def jaccard_between_folds(fold_info):
         sets = [set(str(s).split(";")) for s in g["selected"]]
         out[split] = np.mean([len(a & b) / len(a | b) for a, b in combinations(sets, 2)])
     return pd.Series(out, name="jaccard")
+
+
+# ---- why the sparse models fall short: diagnostics (notebook 06, section 11) -------------------------------
+def _long(names):
+    # A03 -> emb_mean_A03, sd_A03 -> emb_std_A03; other names (census_2010) unchanged
+    return [f"emb_std_{s[3:]}" if s.startswith("sd_") else f"emb_mean_{s}" if s[:1] == "A" else s for s in names]
+
+
+def _outer_fold(train, test):
+    # (split, fold) of this outer fold: the split column in which the test rows share one fold absent from train
+    for split in SPLIT_COLS:
+        values = test[split].unique()
+        if len(values) == 1 and values[0] not in set(train[split]):
+            return split, int(values[0])
+    raise ValueError("outer fold not found")
+
+
+def pcr(r, extra=()):
+    """Principal component regression: ridge on the first r principal components of the 128 embedding features.
+
+    The components are fit on the training rows only (inside the pipeline) and chosen by variance, without looking
+    at the target. `extra` columns (e.g. census_2010) enter the ridge as they are, next to the r components.
+    """
+    extra = list(extra)
+    def make():
+        pca = make_pipeline(StandardScaler(), PCA(r, random_state=SEED))
+        if not extra:
+            return make_pipeline(pca, Ridge())
+        both = ColumnTransformer([("extra", StandardScaler(), extra), ("pca", pca, EMB_ALL)])
+        return make_pipeline(both, Ridge())
+    return sklearn_model(extra + EMB_ALL, make, {"ridge__alpha": RIDGE_ALPHAS})
+
+
+def boosting_on_selected(source, random_control=False):
+    """Boosting (same settings as notebook 05) on the features a sparse model selected in the same outer fold.
+
+    source: name of a saved sparse model (e.g. "sparse128_k20"); its fold_info gives the selected set per fold.
+    random_control: keep the non-embedding features of that set (the census) and replace the embedding features
+    by as many drawn at random from the 128, with a fixed seed per fold.
+    """
+    selected = pd.read_csv(RESULTS / "fold_info" / f"{source}.csv").set_index(["split", "fold"])["selected"]
+
+    def fit_predict(train, test, cv, groups):
+        split, fold = _outer_fold(train, test)
+        feats = _long(selected.loc[(split, fold)].split(";"))
+        if random_control:
+            extra = [f for f in feats if f not in EMB_ALL]
+            rng = np.random.default_rng(SEED + fold + 100 * SPLIT_COLS.index(split))
+            feats = extra + list(rng.choice(EMB_ALL, len(feats) - len(extra), replace=False))
+        model = HistGradientBoostingRegressor(**BOOSTING).fit(train[feats], train[TARGET])
+        return model.predict(test[feats]), {"selected": _short(feats)}
+    return fit_predict
