@@ -7,7 +7,7 @@ metro areas from AlphaEarth satellite embeddings. We then use those predictions 
 
 **Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Data](#data) ([what it looks like](#what-the-data-looks-like-eda-14-nov-2026)) ·
 [Convention for the target](#convention-for-the-target-agreed-14-nov-2026) · [What re-runs](#what-re-runs-and-what-does-not) ·
-Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026) · [7 sparse regression](#task-7-sparse-regression-findings-22-nov-2026)
+Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026) · [7 sparse regression](#task-7-sparse-regression-findings-22-nov-2026) ([why it falls short](#why-the-sparse-models-fall-short-notebook-06-part-d-23-nov-2026))
 
 ## Quick start
 
@@ -51,7 +51,7 @@ anything, so a license is only needed to refit.
 | `03_pair_2010.ipynb` | 4: CONAPO's 2010 index matched to the 2020 AGEBs (by code, then by boundaries), rank comparisons, 2010 baseline definition | `ageb_2010_pairing.csv` |
 | `04_eval_harness.ipynb` | 5: the shared evaluation harness (four splits, R² and MAE), checked against notebook 03 | no data file (documents `src/`) |
 | `05_baselines.ipynb` | 6: 11 baselines (no satellite, satellite, satellite + 2010 census), go/no-go on the pilot | `results/` for 11 models |
-| `06_sparse_regression.ipynb` | 7: best-subset regression with Gurobi (64 means, 128 features, 128 features + census), solver behavior, exact vs lasso, stability | `results/` for 18 models, `results/fold_info/sparse_traces.csv` |
+| `06_sparse_regression.ipynb` | 7: best-subset regression with Gurobi (64 means, 128 features, 128 features + census), solver behavior, exact vs lasso, stability; Part D: why the sparse models fall short (k = 40, PCR, boosting on the selected features) | `results/` for 31 models, `results/fold_info/sparse_traces.csv` |
 
 Run them in order: each notebook reads the files made by the ones before it. Notebooks 05 onwards load saved
 results from `results/` when they exist, so re-running them takes seconds.
@@ -68,7 +68,7 @@ notebook explains the code it uses and shows its results; the notebook must be o
 | `src/data.py` | Paths, constants (`SEED = 2026`, `IM_SD = 4.635`), feature lists, and `load_table()`: dataset + splits + 2010 pairing (including `census_2010`) in one table |
 | `src/evaluate.py` | The harness: `inner_cv` (copied from notebook 02), `run_model` (runs a model on every fold and saves it), `score`, `score_by_city`, `compare` |
 | `src/models/baselines.py` | The task 6 baselines, in three groups: `NO_SATELLITE`, `SATELLITE`, `SATELLITE_CENSUS` |
-| `src/models/sparse.py` | Sparse regression (task 7): `best_subset` (the Gurobi model, indicator constraints or big-M), `sparse_model` and `lasso_k` (the exact choice and its lasso comparison, for any list of candidate features), `solver_traces` (bounds over time), `selection_frequency`, `jaccard_between_folds` |
+| `src/models/sparse.py` | Sparse regression (task 7): `best_subset` (the Gurobi model, indicator constraints or big-M), `sparse_model` and `lasso_k` (the exact choice and its lasso comparison, for any list of candidate features), `solver_traces` (bounds over time), `selection_frequency`, `jaccard_between_folds`; and the diagnostics of notebook 06, Part D: `pcr` (ridge on the first r principal components) and `boosting_on_selected` (boosting on the features a sparse model chose in the same fold, or on as many random ones) |
 
 **Adding a model.** A model is any function `fit_predict(train, test, cv, groups) -> (pred, info)`: fit on `train`
 only, tune on the inner split `(cv, groups)`, return one prediction per test row and a dict of anything worth keeping
@@ -178,7 +178,10 @@ reads them from here instead of refitting.
 **Model names.** Baselines (notebook 05): `coords`, `density`, `municipal`, `census_2010`, `ridge_mean64`, `ridge`,
 `lasso`, `rf`, `boosting`, `ridge_census`, `boosting_census`. Sparse regression (notebook 06): `sparse_k{k}` and
 `lasso_k{k}` (64 means), `sparse128_k{k}` and `lasso128_k{k}` (128 features), `sparse128c_k{k}` and `lasso128c_k{k}`
-(128 features + `census_2010`), for k = 5, 10, 20. One extra file, `results/fold_info/sparse_traces.csv`, holds the
+(128 features + `census_2010`), for k = 5, 10, 20, plus `sparse128c_k40`. Diagnostics (notebook 06, Part D):
+`pcr128_r{r}` and `pcr128c_r{r}` (ridge on r principal components, without and with the census, r = 5, 10, 20, 40),
+`boosting128_sel20` and `boosting128c_sel20` (boosting on the features of `sparse128_k20` / `sparse128c_k20`), and
+`boosting128_rand20` and `boosting128c_rand20` (the same number of random features, census kept). One extra file, `results/fold_info/sparse_traces.csv`, holds the
 solver's upper and lower bounds over time for 10 solves on one fold (notebook 06, sections 1.3 and 3).
 
 ### `data/interim/`: working leftovers (not in git)
@@ -365,7 +368,7 @@ were a competitor only in the random split; the municipal baseline reached 0.19)
 | Boundary step (notebook 03) | never skipped while `USE_2010_POLYGONS = True`; needs `data/interim/inegi_2010/AGEB_urb_2010_5.shp`, the **only input not in git** | set `USE_2010_POLYGONS = False` to match by code only (then do not save over `ageb_2010_pairing.csv`). Notebook 03 does not need to be rerun to use its result: the CSV and its outputs are saved |
 | Earth Engine extraction | `ageb_alphaearth_2020.parquet` covers every AGEB; otherwise only missing AGEBs are requested, and interrupted runs resume from `data/interim/emb_chunks/` | `FORCE_REEXTRACT = True` |
 | Fitting a model (notebooks 05 onwards) | `results/predictions/<model>.parquet` and `results/fold_info/<model>.csv` exist | `run_model(..., overwrite=True)`, or delete the two files |
-| Sparse regression solves (notebook 06) | same as above; from scratch they take about 4.5 hours (288 solves of up to 60 seconds) | same as above; the solver traces with `solver_traces(df, overwrite=True)` |
+| Sparse regression solves (notebook 06) | same as above; from scratch they take about 4.5 hours (288 solves of up to 60 seconds), plus about 30 minutes for `sparse128c_k40` and 25 for the Part D diagnostics | same as above; the solver traces with `solver_traces(df, overwrite=True)` |
 
 ## Task 3: evaluation splits (agreed 14 Nov 2026)
 
@@ -571,5 +574,49 @@ beat the 64 means by 0.03 R² in both the spatial and the city split). It held o
 after seeing the results, and the notebook says so: the city-split differences were ±0.01, within the noise of that
 split (fold-to-fold standard deviation 0.2–0.8), and the 128 features match the other census models.
 
-**For the paper.** Sparse regression is the interpretability result: optimization finds small, mostly stable sets of
-features that clearly beat the standard heuristic. For accuracy, the full models with the census remain best.
+### Why the sparse models fall short (notebook 06, Part D, 23 Nov 2026)
+
+**Reference setting from here on: 128 features + `census_2010`,** with `ridge_census` and `boosting_census` as the
+full models. With the census, the satellite features matter almost only on the 2,234 AGEBs created after 2010 (13% of
+the sample); on the others every model stays at the census's 0.78. So the gaps below are on those **new AGEBs**.
+
+**The gap, split in two** (R², new AGEBs, spatial split / held-out cities):
+
+| Model | R² | What it isolates |
+|---|---|---|
+| `census_2010` alone | 0.33 / 0.33 | |
+| sparse, best 20 (`sparse128c_k20`) | 0.46 / 0.43 | |
+| sparse, best 40 (`sparse128c_k40`) | 0.48 / 0.46 | more features, still linear |
+| PCR, 40 components + census (`pcr128c_r40`) | 0.43 / 0.41 | a few rotated directions instead of bands |
+| boosting on the sparse model's 20 features (`boosting128c_sel20`) | 0.51 / 0.43 | nonlinear shape, same features |
+| boosting, census + 19 random features (`boosting128c_rand20`) | 0.46 / 0.42 | the choice of features |
+| `ridge_census` (all 128 + census) | 0.50 / 0.47 | |
+| `boosting_census` (all 128 + census) | 0.53 / 0.47 | |
+
+Over all AGEBs the differences are small: the sparse model with 20 features is 0.01 below `ridge_census`, with 40
+features at most 0.004.
+
+**Findings.**
+
+1. **The gap to ridge is a spread signal.** It shrinks as k grows (40 features come within 0.01 of ridge, 20 leave
+   0.03), and it is not in the main directions of the embedding: principal components do worse than bands at every
+   size (40 components 0.43 against 0.48 for 40 bands). Caveat: PCA ignores the target; supervised directions (PLS)
+   were not tested.
+2. **Dropping features never helps.** No k beats ridge in any split, not even in held-out cities; the tuned lasso of
+   notebook 05 says the same (where it drops features, in held-out cities, it falls to 0.33 against 0.38 for ridge).
+   With 14,000 training AGEBs and 129 features, ridge has little to overfit.
+3. **The gap from ridge to boosting is nonlinearity, and it does not transfer.** Boosting on the sparse model's 20
+   features (0.51) already beats ridge on all 128 (0.50) in the spatial split; in held-out cities the shape adds
+   nothing (ridge = boosting = 0.47). The two gaps are not additive: depending on the order, features account for
+   0.02–0.03 and the shape for 0.035–0.045.
+4. **The choice of features matters:** boosting on 19 random features plus the census falls to 0.46, against 0.51 on
+   the sparse model's choice.
+5. **k = 40 is easier for the solver than k = 20:** median gap 1.5% (max 1.8%) against 3.9%, census chosen in every
+   fold.
+
+**For the paper.** Sparse regression is the optimization result: exact selection clearly beats the standard
+heuristic, and it measures how concentrated the signal is. It is **not** a much more readable predictor: matching
+ridge takes about 40 bands with no published meaning, which qualifies finding 5 above ("the readable model"). Its
+interpretive value is the stable core of features. For prediction and allocation, `ridge_census` and
+`boosting_census` remain the models; for a new city, ridge (linear, all features) transfers at least as well as
+boosting.
