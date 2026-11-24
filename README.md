@@ -7,7 +7,7 @@ metro areas from AlphaEarth satellite embeddings. We then use those predictions 
 
 **Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Data](#data) ([what it looks like](#what-the-data-looks-like-eda-14-nov-2026)) ·
 [Convention for the target](#convention-for-the-target-agreed-14-nov-2026) · [What re-runs](#what-re-runs-and-what-does-not) ·
-Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026) · [7 sparse regression](#task-7-sparse-regression-findings-22-nov-2026) ([why it falls short](#why-the-sparse-models-fall-short-notebook-06-part-d-23-nov-2026))
+Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026) · [7 sparse regression](#task-7-sparse-regression-findings-22-nov-2026) ([why it falls short](#why-the-sparse-models-fall-short-notebook-06-part-d-23-nov-2026)) · [8–9 median, robust and stable](#tasks-89-median-robust-and-stable-regression-findings-23-nov-2026)
 
 ## Quick start
 
@@ -52,6 +52,9 @@ anything, so a license is only needed to refit.
 | `04_eval_harness.ipynb` | 5: the shared evaluation harness (four splits, R² and MAE), checked against notebook 03 | no data file (documents `src/`) |
 | `05_baselines.ipynb` | 6: 11 baselines (no satellite, satellite, satellite + 2010 census), go/no-go on the pilot | `results/` for 11 models |
 | `06_sparse_regression.ipynb` | 7: best-subset regression with Gurobi (64 means, 128 features, 128 features + census), solver behavior, exact vs lasso, stability; Part D: why the sparse models fall short (k = 40, PCR, boosting on the selected features) | `results/` for 31 models, `results/fold_info/sparse_traces.csv` |
+| `07_median_robust.ipynb` | 8: median and robust regression (and Huber as reference), on satellite and satellite + census; error on the most marginalized AGEBs; stress test with noisy features; price of robustness; improvements (pessimistic quantile models, robust tuned for noise, a targeting score) | `results/` for `median*`, `robust*`, `huber*`, `quantile*` and the noise runs |
+| `08_stable.ipynb` | 9: stable regression over the hardest AGEBs, on satellite and satellite + census; stability across folds; which AGEBs are hardest | `results/` for `stable*` |
+| `09_stable_cities.ipynb` | 9 (extension): stable regression over the hardest **cities**, each city weighted equally | `results/` for `stable_cities*`, `ridge_citybalanced` |
 
 Run them in order: each notebook reads the files made by the ones before it. Notebooks 05 onwards load saved
 results from `results/` when they exist, so re-running them takes seconds.
@@ -69,6 +72,8 @@ notebook explains the code it uses and shows its results; the notebook must be o
 | `src/evaluate.py` | The harness: `inner_cv` (copied from notebook 02), `run_model` (runs a model on every fold and saves it), `score`, `score_by_city`, `compare` |
 | `src/models/baselines.py` | The task 6 baselines, in three groups: `NO_SATELLITE`, `SATELLITE`, `SATELLITE_CENSUS` |
 | `src/models/sparse.py` | Sparse regression (task 7): `best_subset` (the Gurobi model, indicator constraints or big-M), `sparse_model` and `lasso_k` (the exact choice and its lasso comparison, for any list of candidate features), `solver_traces` (bounds over time), `selection_frequency`, `jaccard_between_folds`; and the diagnostics of notebook 06, Part D: `pcr` (ridge on the first r principal components) and `boosting_on_selected` (boosting on the features a sparse model chose in the same fold, or on as many random ones) |
+| `src/models/robust.py` | Median and robust regression (tasks 8): `MedianRegression`, `RobustRegression` (with `unprotected` columns, e.g. the census), `QuantileRegression`; `median_on`, `robust_on`, `huber_on`, `quantile_on`; `with_noise` (stress test: noise on the test features) and `robust_for_noise` / `ridge_for_noise` (setting chosen on noisy validation data) |
+| `src/models/stable.py` | Stable regression (task 9): `StableRegression` (hardest AGEBs) and `StableCitiesRegression` (hardest cities); `stable_on`, `stable_fixed`, `stable_cities_on` |
 
 **Adding a model.** A model is any function `fit_predict(train, test, cv, groups) -> (pred, info)`: fit on `train`
 only, tune on the inner split `(cv, groups)`, return one prediction per test row and a dict of anything worth keeping
@@ -183,6 +188,13 @@ reads them from here instead of refitting.
 `boosting128_sel20` and `boosting128c_sel20` (boosting on the features of `sparse128_k20` / `sparse128c_k20`), and
 `boosting128_rand20` and `boosting128c_rand20` (the same number of random features, census kept). One extra file, `results/fold_info/sparse_traces.csv`, holds the
 solver's upper and lower bounds over time for 10 solves on one fold (notebook 06, sections 1.3 and 3).
+
+Median, robust and stable regression (notebooks 07–09): `median`, `robust`, `huber` and their `_census` versions; the
+pessimistic models `quantile40`, `quantile25`, `quantile25_census`; the stress test `ridge_noise{s}`, `median_noise{s}`,
+`robust_noise{s}` (s = 0.25, 0.5; spatial and city splits); the price of robustness `robust_rho{ρ}` and
+`robust_rho{ρ}_noise0.25` (spatial split); models tuned on noisy validation data `ridge_noisetuned`, `robust_noisetuned`
+and their `_census` versions (each with `_noise0.25`); `stable`, `stable_census` and `stable_k{k}`; `stable_cities`,
+`stable_cities_census`, `ridge_citybalanced` and `stable_cities_k{k}`.
 
 ### `data/interim/`: working leftovers (not in git)
 
@@ -620,3 +632,76 @@ ridge takes about 40 bands with no published meaning, which qualifies finding 5 
 interpretive value is the stable core of features. For prediction and allocation, `ridge_census` and
 `boosting_census` remain the models; for a new city, ridge (linear, all features) transfers at least as well as
 boosting.
+
+## Tasks 8–9: median, robust and stable regression (findings, 23 Nov 2026)
+
+`07_median_robust.ipynb`, `08_stable.ipynb`, `09_stable_cities.ipynb`. All numbers are R² on all 17,357 AGEBs unless
+stated. Every model is run through the harness on the **128 satellite features** and on **128 features + `census_2010`**,
+like the baselines and sparse regression.
+
+**The methods.** All are linear in the standardized features, like ridge; they differ in what they minimize.
+
+| Model | Minimizes | Protects against | Tuned on the inner split |
+|---|---|---|---|
+| median (`median`) | mean absolute error + α‖β‖₁ | a few AGEBs with extreme values pulling the fit | α ∈ {0, 0.001, 0.003, 0.01, 0.03, 0.1} |
+| robust (`robust`) | the squared error in the worst case when every feature of every AGEB may be off by ρ standard deviations, which equals Σ(\|rᵢ\| + ρ‖β‖₁)² (Bertsimas & Copenhaver) | noise in the satellite features | ρ ∈ {0, 0.001, 0.003, 0.01, 0.03, 0.1} |
+| Huber (`huber`, reference) | squared error for small errors, absolute for large ones + ridge penalty | outliers (standard method) | α ∈ {0.001, 0.1, 10} |
+| stable (`stable`) | squared error on the hardest `k_frac` share of training AGEBs + λ‖β‖² (Bertsimas & Paskov) | results that depend on which AGEBs are in training | `k_frac` ∈ {0.5, 0.7, 0.9}, λ ∈ {0.1 … 1,000} |
+| stable over cities (`stable_cities`) | the sum of per-city mean squared errors over the hardest `k_frac` share of training cities, each city weighted equally | large differences between cities | `k_frac` ∈ {0.5, 0.75, 1}, λ ∈ {0.0001 … 0.1} |
+
+**Solver.** The exact problems are linear or conic programs; an exact LP takes about 90 s per fit with 14,000 AGEBs and
+the harness needs hundreds of fits. The absolute values (or the "if positive" of stable regression) are smoothed very
+slightly and solved with L-BFGS, under a second per fit. Checked in each notebook: median regression matches the exact LP
+(HiGHS) within 0.03 index points on average (max 0.33, against a label SD of about 3); robust regression with ρ = 0 equals
+least squares; stable regression with `k_frac` = 1 equals ridge, and at `k_frac` < 1 equals ridge refit on its own hardest
+group (the optimality condition).
+
+**Results** (R², spatial split / held-out cities):
+
+| Model | Satellite only | Satellite + census |
+|---|---|---|
+| `ridge` (notebook 05) | 0.48 / 0.38 | 0.71 / 0.67 |
+| `boosting` (notebook 05) | 0.53 / 0.33 | 0.72 / 0.68 |
+| median | 0.47 / 0.32 | 0.70 / 0.66 |
+| robust | 0.48 / 0.34 | 0.71 / 0.68 |
+| Huber | 0.47 / 0.28 | 0.70 / 0.68 |
+| stable | 0.48 / 0.37 | 0.71 / 0.67 |
+| stable over cities | 0.46 / 0.32 | 0.70 / 0.66 |
+
+**Findings.**
+
+1. **None of the three methods beats the baselines.** Robust and stable regression land on ridge; median and Huber
+   slightly below it, most for held-out cities. With the census, every linear model is within 0.01 of `ridge_census`,
+   and `boosting_census` stays the best.
+2. **Median regression is more optimistic about the poorest AGEBs.** On *Alto*/*Muy alto* AGEBs every model predicts
+   better conditions than the truth; median makes it worse (mean error +0.71 SD against +0.62 for ridge, spatial).
+   The label has a long tail on the marginalized side, so among AGEBs that look alike the median is better off than the
+   mean. One exception: on AGEBs with a 2010 value, `median_census` is the best model (0.79 spatial, 0.77 held-out cities,
+   against 0.78 and 0.75 for `ridge_census`), but it is worse on the AGEBs created after 2010 (0.44 against 0.50).
+3. **A pessimistic quantile removes that bias, not the ranking problem.** Quantile regression at the 25th percentile
+   cuts the over-prediction of *Alto*/*Muy alto* AGEBs to +0.29 SD, and to **+0.07 SD with the census** (ridge +
+   census: +0.31). It finds the same share of them among its predicted poorest (56%; 71% with the census) and has a
+   lower R² by design (0.33; 0.64 with the census). Useful for a cutoff rule ("fund every AGEB predicted below X"), not
+   for a ranking rule.
+4. **Robust regression protects against noisy features only when ρ is chosen for the noise.** Tuned on clean data it
+   picks ρ = 0.001–0.01 and equals least squares. With noise of 0.25 SD added to the test features, ρ = 0.01 keeps R²
+   at 0.42 against 0.30 for ρ = 0, at a cost of 0.02 on clean data (the price of robustness). Choosing ρ on noisy
+   validation data selects ρ = 0.01 (0.42 under noise against 0.35 when tuned on clean data), but **ridge with its
+   penalty chosen the same way does as well** (0.43): ridge is itself a robust regression. With the census, noise barely
+   matters (0.69–0.70 under noise).
+5. **Stable regression equals ridge.** The tuning chose `k_frac` = 0.9 in every split; accuracy, spread across folds
+   (city split: 0.143 against 0.140) and worst city (Aguascalientes, about 0) are those of ridge. The variability of the
+   city split comes from cities being different, not from the training sample.
+6. **Stable regression over cities does worse.** It helps the two hardest cities for ridge (Aguascalientes +0.08,
+   Monterrey +0.09) but hurts others badly (Tijuana 0.20 → −0.75, Mexicali, Culiacán): mean R² over the 17 held-out
+   cities 0.19 against 0.29. Weighting every city equally (`ridge_citybalanced`) is what hurts; the focus on the hardest
+   cities only recovers a little of it.
+7. **For targeting, the census matters more than the method.** Share of *Alto*/*Muy alto* AGEBs among each model's
+   predicted poorest 13.9% (spatial): satellite-only models 56–59%, `census_2010` alone 70%, any model with the census
+   71–72%.
+
+**For the paper.** The course methods each address a problem that turns out to be small in this data, so they match
+ridge but do not beat it: median and Huber resist the most marginalized AGEBs, which are the ones the program is about;
+the features of one year are not noisy enough for robust regression to pay off (it does under noise, as ridge does); and
+with 14,000 training AGEBs the training sample is stable. The results that carry into the allocation are the pessimistic
+quantile model (less optimistic about the poorest AGEBs, with the census) and the price-of-robustness curve.
