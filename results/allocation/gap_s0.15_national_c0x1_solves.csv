@@ -1,0 +1,9 @@
+need,share,scope,c0_mult,U,spend_tiebreak,plan,split,n_eligible,budget,status,runtime,obj,bound,gap
+gap,0.15,national,1.0,126.0,False,oracle,all,2418,14305407.45,all eligible fit,0.0,11312598.763385473,11312598.763385473,0.0
+gap,0.15,national,1.0,126.0,False,population,all,17357,14305407.45,optimal,0.6242001056671143,10835907.0,10835907.0,0.0
+gap,0.15,national,1.0,126.0,False,census_2010,fold_spatial,2365,14305407.45,all eligible fit,0.0,9930699.42253193,9930699.42253193,0.0
+gap,0.15,national,1.0,126.0,False,ridge_census,fold_spatial,2442,14305407.45,all eligible fit,0.0,9539663.881243654,9539663.881243654,0.0
+gap,0.15,national,1.0,126.0,False,boosting_census,fold_spatial,2230,14305407.45,all eligible fit,0.0,8407674.856653493,8407674.856653493,0.0
+gap,0.15,national,1.0,126.0,False,census_2010,fold_city,2344,14305407.45,all eligible fit,0.0,9822363.795069465,9822363.795069465,0.0
+gap,0.15,national,1.0,126.0,False,ridge_census,fold_city,2194,14305407.45,all eligible fit,0.0,7815428.666565265,7815428.666565265,0.0
+gap,0.15,national,1.0,126.0,False,boosting_census,fold_city,2163,14305407.45,all eligible fit,0.0,7812985.732717605,7812985.732717605,0.0

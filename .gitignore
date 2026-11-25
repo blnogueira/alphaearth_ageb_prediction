@@ -17,3 +17,6 @@ pilot/
 # Committed on purpose (small, expensive or fragile to re-create):
 #   data/raw/conapo/*                 official CONAPO files (links on gob.mx break often)
 #   data/processed/*                  shared sample, polygons (.gpkg), embeddings (.parquet), funnel
+
+# Exploratory tests: kept locally, not part of the project repo
+tests_temp/

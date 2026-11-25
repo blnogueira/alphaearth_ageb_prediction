@@ -7,7 +7,7 @@ metro areas from AlphaEarth satellite embeddings. We then use those predictions 
 
 **Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Data](#data) ([what it looks like](#what-the-data-looks-like-eda-14-nov-2026)) ·
 [Convention for the target](#convention-for-the-target-agreed-14-nov-2026) · [What re-runs](#what-re-runs-and-what-does-not) ·
-Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026) · [7 sparse regression](#task-7-sparse-regression-findings-22-nov-2026) ([why it falls short](#why-the-sparse-models-fall-short-notebook-06-part-d-23-nov-2026)) · [8–9 median, robust and stable](#tasks-89-median-robust-and-stable-regression-findings-23-nov-2026)
+Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026) · [7 sparse regression](#task-7-sparse-regression-findings-22-nov-2026) ([why it falls short](#why-the-sparse-models-fall-short-notebook-06-part-d-23-nov-2026)) · [8–9 median, robust and stable](#tasks-89-median-robust-and-stable-regression-findings-23-nov-2026) · [10–11 allocation from point predictions](#tasks-1011-allocation-from-point-predictions-findings-25-nov-2026)
 
 ## Quick start
 
@@ -40,7 +40,8 @@ not stored yet. To (re-)extract, authenticate once with `earthengine authenticat
 **Gurobi** (`gurobipy`, installed by `environment.yml`) is needed for sparse regression (notebook 06). The pip package
 includes a size-limited license, enough for the 64-feature models; the 128-feature models need a free academic license
 (gurobi.com, academic program), activated once with `grbgetkey`. Notebook 06 loads its saved results without solving
-anything, so a license is only needed to refit.
+anything, so a license is only needed to refit. The allocation (notebook 10) solves knapsacks over all 17,357 AGEBs,
+which also needs the academic license the first time; later runs load the saved plans.
 
 ## Notebooks
 
@@ -55,6 +56,7 @@ anything, so a license is only needed to refit.
 | `07_median_robust.ipynb` | 8: median and robust regression (and Huber as reference), on satellite and satellite + census; error on the most marginalized AGEBs; stress test with noisy features; price of robustness; improvements (pessimistic quantile models, robust tuned for noise, a targeting score) | `results/` for `median*`, `robust*`, `huber*`, `quantile*` and the noise runs |
 | `08_stable.ipynb` | 9: stable regression over the hardest AGEBs, on satellite and satellite + census; stability across folds; which AGEBs are hardest | `results/` for `stable*` |
 | `09_stable_cities.ipynb` | 9 (extension): stable regression over the hardest **cities**, each city weighted equally | `results/` for `stable_cities*`, `ridge_citybalanced` |
+| `10_allocation_point.ipynb` | 10–11: budget allocation from point predictions (census, satellite + census, 2020 oracle); why a better prediction does not give a better plan; sensitivities | `results/allocation/` |
 
 Run them in order: each notebook reads the files made by the ones before it. Notebooks 05 onwards load saved
 results from `results/` when they exist, so re-running them takes seconds.
@@ -74,6 +76,7 @@ notebook explains the code it uses and shows its results; the notebook must be o
 | `src/models/sparse.py` | Sparse regression (task 7): `best_subset` (the Gurobi model, indicator constraints or big-M), `sparse_model` and `lasso_k` (the exact choice and its lasso comparison, for any list of candidate features), `solver_traces` (bounds over time), `selection_frequency`, `jaccard_between_folds`; and the diagnostics of notebook 06, Part D: `pcr` (ridge on the first r principal components) and `boosting_on_selected` (boosting on the features a sparse model chose in the same fold, or on as many random ones) |
 | `src/models/robust.py` | Median and robust regression (tasks 8): `MedianRegression`, `RobustRegression` (with `unprotected` columns, e.g. the census), `QuantileRegression`; `median_on`, `robust_on`, `huber_on`, `quantile_on`; `with_noise` (stress test: noise on the test features) and `robust_for_noise` / `ridge_for_noise` (setting chosen on noisy validation data) |
 | `src/models/stable.py` | Stable regression (task 9): `StableRegression` (hardest AGEBs) and `StableCitiesRegression` (hardest cities); `stable_on`, `stable_fixed`, `stable_cities_on` |
+| `src/allocation.py` | Allocation (tasks 10–11): constants `T = 118.609`, `U = 126`, `BUDGETS`; `NEEDS` (gap, linear, quadratic), `cost`, `solve_knapsack` (Gurobi, exact, ineligible AGEBs removed, optional spend tie-break), `plan` (national or per metro), `evaluate`, `need_breakdown`, `swaps`, and `load_or_run` (solve once, then load from `results/allocation/`) |
 
 **Adding a model.** A model is any function `fit_predict(train, test, cv, groups) -> (pred, info)`: fit on `train`
 only, tune on the inner split `(cv, groups)`, return one prediction per test row and a dict of anything worth keeping
@@ -195,6 +198,17 @@ pessimistic models `quantile40`, `quantile25`, `quantile25_census`; the stress t
 `robust_rho{ρ}_noise0.25` (spatial split); models tuned on noisy validation data `ridge_noisetuned`, `robust_noisetuned`
 and their `_census` versions (each with `_noise0.25`); `stable`, `stable_census` and `stable_k{k}`; `stable_cities`,
 `stable_cities_census`, `ridge_citybalanced` and `stable_cities_k{k}`.
+
+**Allocation plans** (notebook 10), in `results/allocation/`, three files per setting, written by `load_or_run`:
+
+| File | What it is |
+|---|---|
+| `<setting>_metrics.csv` | one row per split and plan (`oracle`, `population`, `census_2010`, `ridge_census`, `boosting_census`): % of the oracle, value, budget spent, AGEBs and residents funded, coverage of the need of new and old AGEBs, Alto/Muy alto residents covered |
+| `<setting>_plans.parquet` | the funded AGEBs: `key`, `split`, `plan` |
+| `<setting>_solves.csv` | one row per knapsack: status, solver time, objective, bound, gap, eligible AGEBs |
+
+Setting names: `{need}_s{share}_{scope}_c0x{c0 multiple}[_U{U}][_tiebreak]`, e.g. `gap_s0.1_national_c0x1` (the main
+model at 10%) or `quadratic_s0.1_national_c0x1_U126`.
 
 ### `data/interim/`: working leftovers (not in git)
 
@@ -368,8 +382,9 @@ were a competitor only in the random split; the municipal baseline reached 0.19)
 - **The 2010 index is the exception:** CONAPO published it the other way round (higher = *more* marginalized).
   `03_pair_2010.ipynb` flips it, and only the flipped column `im10_aligned` should be used.
 - **The direction only matters in the allocation (tasks 10–13).** There the predicted index is turned into a positive
-  *need*, e.g. `need = IM_max − predicted im_2020`, so the budget goes to the most marginalized AGEBs. In the robust
-  version, the adverse error is *over*-predicting the index.
+  *need*: the gap below CONAPO's *Alto* boundary, `max(0, 118.609 − im_2020)` (notebook 10), or, as a sensitivity,
+  the distance to `U = 126`, `max(0, U − im_2020)` and its square. The budget goes to the most marginalized AGEBs. In
+  the robust version, the adverse error is *over*-predicting the index.
 
 ## What re-runs and what does not
 
@@ -380,6 +395,7 @@ were a competitor only in the random split; the municipal baseline reached 0.19)
 | Boundary step (notebook 03) | never skipped while `USE_2010_POLYGONS = True`; needs `data/interim/inegi_2010/AGEB_urb_2010_5.shp`, the **only input not in git** | set `USE_2010_POLYGONS = False` to match by code only (then do not save over `ageb_2010_pairing.csv`). Notebook 03 does not need to be rerun to use its result: the CSV and its outputs are saved |
 | Earth Engine extraction | `ageb_alphaearth_2020.parquet` covers every AGEB; otherwise only missing AGEBs are requested, and interrupted runs resume from `data/interim/emb_chunks/` | `FORCE_REEXTRACT = True` |
 | Fitting a model (notebooks 05 onwards) | `results/predictions/<model>.parquet` and `results/fold_info/<model>.csv` exist | `run_model(..., overwrite=True)`, or delete the two files |
+| Allocation plans (notebook 10) | the three `results/allocation/<setting>_*` files exist | `OVERWRITE = True` in the setup, or delete the files; from scratch a few minutes |
 | Sparse regression solves (notebook 06) | same as above; from scratch they take about 4.5 hours (288 solves of up to 60 seconds), plus about 30 minutes for `sparse128c_k40` and 25 for the Part D diagnostics | same as above; the solver traces with `solver_traces(df, overwrite=True)` |
 
 ## Task 3: evaluation splits (agreed 14 Nov 2026)
@@ -705,3 +721,77 @@ ridge but do not beat it: median and Huber resist the most marginalized AGEBs, w
 the features of one year are not noisy enough for robust regression to pay off (it does under noise, as ridge does); and
 with 14,000 training AGEBs the training sample is stable. The results that carry into the allocation are the pessimistic
 quantile model (less optimistic about the poorest AGEBs, with the census) and the price-of-robustness curve.
+
+## Tasks 10–11: allocation from point predictions (findings, 25 Nov 2026)
+
+`10_allocation_point.ipynb`. The question: **does the better prediction of satellite + census turn into a better
+allocation of the budget**, and if not, why?
+
+**The model.** Each AGEB gets a whole project or none (binary knapsack, Gurobi):
+
+| Element | Value |
+|---|---|
+| Objective | max Σ `P_i · max(0, T − predicted im_2020_i) · z_i`: the predicted gap below `T = 118.609` (CONAPO's *Alto*/*Medio* boundary), weighted by population |
+| Cost | `c_i = c0 + P_i`, `c0` = 2,570 (median population): for a median AGEB, half fixed, half per resident (hypothetical units) |
+| Budget | `B = s · Σ c_i`, `s` = 5, 10, 15% of the cost of funding every AGEB, one national budget for the 17 metros |
+| Rules fixed before the results | AGEBs with zero predicted gap are not eligible; the budget is a ceiling; exact solutions (`MIPGap = 0`) |
+| Plans | `census_2010`, `ridge_census`, `boosting_census` (held-out predictions, spatial blocks and held-out cities); `population` (same need for every AGEB); the **oracle** (true 2020 index) |
+| Score | the value of each plan under the **true** 2020 gap, as % of the oracle's |
+
+This is a retrospective simulation: costs and weights use 2020 population and boundaries. The AGEBs with a positive
+predicted gap cost 10.5–12.6% of the total, so the budget binds at 5% and 10%; at 15% every plan funds all the AGEBs
+its model predicts below `T`.
+
+**Results** (% of the oracle, budget 10%):
+
+| Plan | Spatial blocks | Held-out cities | Alto/Muy alto residents covered (spatial / cities) |
+|---|---|---|---|
+| oracle (2020 truth) | 100 | 100 | 83% / 83% |
+| `census_2010` | 82.4 | 82.6 | 64% / 64% |
+| `ridge_census` | 82.6 | 80.0 | 64% / 59% |
+| `boosting_census` | 82.2 | 77.8 | 62% / 55% |
+| `population` | 14.0 | 14.0 | 18% / 18% |
+
+**Findings.**
+
+1. **The better prediction does not become a better allocation.** With spatial blocks the satellite plans are within
+   ±0.3 points of the census plan at 5% and 10%; for held-out cities they are 1.7–7.7 points worse at every budget.
+   Most of the loss in held-out cities comes from one metro: Mexico City accounts for −1.3 of ridge's −2.6 points and
+   −5.1 of boosting's −4.9; the other metros are within ±0.4 (Mérida −1.2 for ridge).
+2. **Part of the R² gain disappears once AGEBs are weighted by population**, as the allocation does: over all AGEBs,
+   +0.03 (ridge) and +0.05 (boosting) with spatial blocks instead of +0.05 and +0.06; −0.01 and +0.01 for held-out
+   cities. New AGEBs are 12.9% of AGEBs but 6.7% of residents.
+3. **Why, from the most general reason to the most specific.**
+   - **Under every need, the plan is decided on AGEBs that existed in 2010.** They are 84–94% of the AGEBs competing
+     for the budget, and there the satellite model repeats the census's errors (correlation 0.85–0.90): its
+     population-weighted error in predicted need is about the census's with spatial blocks (−3% to +2%) and larger for
+     held-out cities (+2% to +15%). Its error reduction is on new AGEBs (−17% to −27% among the candidates), which are
+     few among the AGEBs that compete.
+   - **With the gap, most of the distance to the oracle is need no plan can see.** 15–23% of the true weighted gap is
+     in AGEBs predicted above `T`, against 1–5% that is eligible but unfunded. The satellite does not reduce it (15–17%
+     with spatial blocks) and increases it for held-out cities (20–23% against 15%).
+   - **The swaps cancel.** The satellite changes a quarter to a third of the plan, but the AGEBs it adds and drops are worth
+     about the same (ridge, spatial: +3.1 and −2.9 points).
+4. **The satellite helps new AGEBs, at the expense of old ones.** Coverage of the gap of new AGEBs rises from 55%
+   (census) to 60–67%; coverage of old AGEBs, which hold 89% of the weighted gap, falls slightly (84% to 82–84%
+   spatial; 78–81% for held-out cities).
+5. **The conclusion holds under every sensitivity** (10%): gain between −1.1 and +1.4 points with spatial blocks and
+   about zero or negative for held-out cities.
+   - **Linear and squared need**, `max(0, U − IM)` and its square, with `U = 126` (the largest index predicted from the
+     2010 census alone, the same for every plan): the satellite's best results (up to +1.4), still zero or negative for
+     held-out cities. Here the census also covers more of the new AGEBs' need (linear 16% against 12–14%), because its
+     neighbor fill predicts the less marginalized new AGEBs as poorer than they are (mean error −1.7 against −1.0).
+   - **`U` is a policy choice.** "Turning the index around" adds `U · P_i` to every AGEB's value: from `U` = 126 to 135,
+     population alone goes from 64% to 89% of the linear oracle and the census plan's Alto/Muy alto coverage falls from
+     63% to 49%, while the satellite's gain stays within ±1.4 points.
+   - **Per-metro budgets** (each metro gets 10% of its own cost) cost every plan about 2 points and lower the oracle's
+     Alto/Muy alto coverage from 83% to 67%; metros with little need leave money unused (the census plan spends 82%).
+   - **Fixed cost** (0.25× and 2× the median) and a spend tie-break do not change the result.
+6. **Solver.** Every plan that uses a prediction and every oracle was solved to proven optimality; two knapsacks of the
+   population-only reference stopped at the 60-second limit (gaps 0.09% and 0.002%).
+
+**For the paper.** Better R² is not the target: what matters is the error on the AGEBs that compete for the budget,
+weighted by population, and with a threshold, whether an AGEB is predicted on the right side of it. On those AGEBs the
+satellite + census model mostly reproduces the census, and in cities it has not seen it adds error. The choice of
+need, of `U` and of how the budget is split across metros changes **who** is funded far more than the choice of model.
+The invisible need (15–23% of the gap) is what accounting for prediction uncertainty in the decision would target.

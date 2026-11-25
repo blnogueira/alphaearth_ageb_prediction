@@ -1,0 +1,137 @@
+need,share,scope,c0_mult,U,spend_tiebreak,plan,split,n_eligible,budget,status,runtime,obj,bound,gap,metro
+gap,0.1,metro,1.0,126.0,False,oracle,all,12,202368.5,all eligible fit,0.0,36120.06280273199,36120.06280273199,0.0,Aguascalientes
+gap,0.1,metro,1.0,126.0,False,oracle,all,853,3516116.7,optimal,0.012417078018188477,4184141.8321770555,4184141.8321770555,0.0,Ciudad de México
+gap,0.1,metro,1.0,126.0,False,oracle,all,88,222820.40000000002,optimal,0.0021669864654541016,243812.3556471243,243812.3556471243,0.0,Cuernavaca
+gap,0.1,metro,1.0,126.0,False,oracle,all,39,216862.5,all eligible fit,0.0,69376.91366524686,69376.91366524686,0.0,Culiacán
+gap,0.1,metro,1.0,126.0,False,oracle,all,288,959381.4,optimal,0.0014710426330566406,850815.4303654997,850815.4303654997,0.0,Guadalajara
+gap,0.1,metro,1.0,126.0,False,oracle,all,49,299026.5,all eligible fit,0.0,61147.83863384923,61147.83863384923,0.0,Juárez
+gap,0.1,metro,1.0,126.0,False,oracle,all,85,280727.10000000003,optimal,0.0021381378173828125,129631.10829904067,129631.10829904067,0.0,La Laguna
+gap,0.1,metro,1.0,126.0,False,oracle,all,199,351262.80000000005,optimal,0.0033080577850341797,677266.5520108362,677266.5520108362,0.0,León
+gap,0.1,metro,1.0,126.0,False,oracle,all,27,222735.0,all eligible fit,0.0,27765.677229473713,27765.677229473713,0.0,Mexicali
+gap,0.1,metro,1.0,126.0,False,oracle,all,65,1040332.9,all eligible fit,0.0,103517.22000639324,103517.22000639324,0.0,Monterrey
+gap,0.1,metro,1.0,126.0,False,oracle,all,106,291330.8,optimal,0.00201416015625,406470.15793977986,406470.15793977986,0.0,Mérida
+gap,0.1,metro,1.0,126.0,False,oracle,all,267,483790.30000000005,optimal,0.006242990493774414,1633812.3308489912,1633812.3308489912,0.0,Puebla-Tlaxcala
+gap,0.1,metro,1.0,126.0,False,oracle,all,48,287163.2,all eligible fit,0.0,175686.1932141374,175686.1932141374,0.0,Querétaro
+gap,0.1,metro,1.0,126.0,False,oracle,all,16,200529.2,all eligible fit,0.0,34305.1474496686,34305.1474496686,0.0,Saltillo
+gap,0.1,metro,1.0,126.0,False,oracle,all,20,235342.5,all eligible fit,0.0,69734.69663391246,69734.69663391246,0.0,San Luis Potosí
+gap,0.1,metro,1.0,126.0,False,oracle,all,94,392200.30000000005,optimal,0.00022602081298828125,223814.54411656628,223814.54411656628,0.0,Tijuana
+gap,0.1,metro,1.0,126.0,False,oracle,all,162,334948.2,optimal,0.0022459030151367188,978031.7000379958,978031.7000379958,0.0,Toluca
+gap,0.1,metro,1.0,126.0,False,population,all,382,202368.5,optimal,0.017338991165161133,145827.0,145827.0,0.0,Aguascalientes
+gap,0.1,metro,1.0,126.0,False,population,all,5573,3516116.7,optimal,0.9158570766448975,2842116.0,2842116.0,0.0,Ciudad de México
+gap,0.1,metro,1.0,126.0,False,population,all,485,222820.40000000002,optimal,0.04157209396362305,158570.0,158570.0,0.0,Cuernavaca
+gap,0.1,metro,1.0,126.0,False,population,all,500,216862.5,optimal,0.1936039924621582,139799.0,139799.0,0.0,Culiacán
+gap,0.1,metro,1.0,126.0,False,population,all,1790,959381.4,status 9,60.00321412086487,715231.0,715849.0,0.0008640565076178185,Guadalajara
+gap,0.1,metro,1.0,126.0,False,population,all,579,299026.5,optimal,0.2221078872680664,224733.0,224733.0,0.0,Juárez
+gap,0.1,metro,1.0,126.0,False,population,all,619,280727.10000000003,optimal,0.02464008331298828,193347.0,193347.0,0.0,La Laguna
+gap,0.1,metro,1.0,126.0,False,population,all,677,351262.80000000005,optimal,0.011055946350097656,276732.0,276732.0,0.0,León
+gap,0.1,metro,1.0,126.0,False,population,all,497,222735.0,optimal,0.015098094940185547,150775.0,150775.0,0.0,Mexicali
+gap,0.1,metro,1.0,126.0,False,population,all,2008,1040332.9,optimal,0.6280810832977295,744782.0,744782.0,0.0,Monterrey
+gap,0.1,metro,1.0,126.0,False,population,all,649,291330.8,optimal,0.010004043579101562,191100.0,191100.0,0.0,Mérida
+gap,0.1,metro,1.0,126.0,False,population,all,850,483790.30000000005,optimal,0.39424800872802734,378936.0,378936.0,0.0,Puebla-Tlaxcala
+gap,0.1,metro,1.0,126.0,False,population,all,580,287163.2,optimal,0.010796070098876953,207493.0,207493.0,0.0,Querétaro
+gap,0.1,metro,1.0,126.0,False,population,all,393,200529.2,optimal,0.05468297004699707,144850.0,144850.0,0.0,Saltillo
+gap,0.1,metro,1.0,126.0,False,population,all,452,235342.5,optimal,0.008823871612548828,178802.0,178802.0,0.0,San Luis Potosí
+gap,0.1,metro,1.0,126.0,False,population,all,748,392200.30000000005,optimal,0.026640892028808594,289400.0,289400.0,0.0,Tijuana
+gap,0.1,metro,1.0,126.0,False,population,all,575,334948.2,optimal,0.3905961513519287,260418.0,260418.0,0.0,Toluca
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,9,202368.5,all eligible fit,0.0,28701.899698808644,28701.899698808644,0.0,Aguascalientes
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,833,3516116.7,optimal,0.00968480110168457,3668666.222756216,3668666.222756216,0.0,Ciudad de México
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,111,222820.40000000002,optimal,0.0017859935760498047,191174.10315864935,191174.10315864935,0.0,Cuernavaca
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,39,216862.5,all eligible fit,0.0,110788.77750540954,110788.77750540954,0.0,Culiacán
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,203,959381.4,all eligible fit,0.0,516579.1625113749,516579.1625113749,0.0,Guadalajara
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,53,299026.5,all eligible fit,0.0,85215.28494144558,85215.28494144558,0.0,Juárez
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,56,280727.10000000003,all eligible fit,0.0,108803.88705351381,108803.88705351381,0.0,La Laguna
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,181,351262.80000000005,optimal,0.0028829574584960938,499628.6675168515,499628.6675168515,0.0,León
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,14,222735.0,all eligible fit,0.0,10575.341436590164,10575.341436590164,0.0,Mexicali
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,71,1040332.9,all eligible fit,0.0,347191.43119151465,347191.43119151465,0.0,Monterrey
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,108,291330.8,optimal,0.0016410350799560547,263327.8465773862,263327.8465773862,0.0,Mérida
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,344,483790.30000000005,optimal,0.012336969375610352,1342621.0675599165,1342621.0675599165,0.0,Puebla-Tlaxcala
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,44,287163.2,all eligible fit,0.0,133659.44302104448,133659.44302104448,0.0,Querétaro
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,22,200529.2,all eligible fit,0.0,59670.3848038629,59670.3848038629,0.0,Saltillo
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,32,235342.5,all eligible fit,0.0,59576.07754431732,59576.07754431732,0.0,San Luis Potosí
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,90,392200.30000000005,optimal,0.0006508827209472656,175174.27010675447,175174.27010675447,0.0,Tijuana
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_spatial,155,334948.2,optimal,0.0014979839324951172,856700.1724472898,856700.1724472898,0.0,Toluca
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,11,202368.5,all eligible fit,0.0,34041.9926453468,34041.9926453468,0.0,Aguascalientes
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,902,3516116.7,optimal,0.011389017105102539,3632958.3099495573,3632958.3099495573,0.0,Ciudad de México
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,109,222820.40000000002,optimal,0.0024328231811523438,219662.83826590027,219662.83826590027,0.0,Cuernavaca
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,38,216862.5,all eligible fit,0.0,84218.28468483685,84218.28468483685,0.0,Culiacán
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,225,959381.4,optimal,0.0012500286102294922,595129.7165925794,595129.7165925794,0.0,Guadalajara
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,53,299026.5,all eligible fit,0.0,102803.28708278612,102803.28708278612,0.0,Juárez
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,71,280727.10000000003,all eligible fit,0.0,115249.5484183024,115249.5484183024,0.0,La Laguna
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,183,351262.80000000005,optimal,0.0024080276489257812,504703.6375133295,504703.6375133295,0.0,León
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,15,222735.0,all eligible fit,0.0,11353.318711334838,11353.318711334838,0.0,Mexicali
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,57,1040332.9,all eligible fit,0.0,201603.77887816288,201603.77887816288,0.0,Monterrey
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,104,291330.8,optimal,0.001962900161743164,240497.66851125023,240497.66851125023,0.0,Mérida
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,339,483790.30000000005,optimal,0.007946014404296875,1190526.0009080442,1190526.0009080442,0.0,Puebla-Tlaxcala
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,30,287163.2,all eligible fit,0.0,81507.83870330857,81507.83870330857,0.0,Querétaro
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,12,200529.2,all eligible fit,0.0,28706.248567914015,28706.248567914015,0.0,Saltillo
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,23,235342.5,all eligible fit,0.0,38677.41469129606,38677.41469129606,0.0,San Luis Potosí
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,105,392200.30000000005,optimal,0.0010869503021240234,209121.97412210618,209121.97412210618,0.0,Tijuana
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_spatial,165,334948.2,optimal,0.0030629634857177734,809296.8082444225,809296.8082444225,0.0,Toluca
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,15,202368.5,all eligible fit,0.0,35748.806247312124,35748.806247312124,0.0,Aguascalientes
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,800,3516116.7,optimal,0.009462118148803711,3023905.2370438804,3023905.2370438804,0.0,Ciudad de México
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,100,222820.40000000002,optimal,0.0017240047454833984,178750.87451657158,178750.87451657158,0.0,Cuernavaca
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,36,216862.5,all eligible fit,0.0,57131.13147902842,57131.13147902842,0.0,Culiacán
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,234,959381.4,optimal,0.002277851104736328,611234.1958139058,611234.1958139058,0.0,Guadalajara
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,55,299026.5,all eligible fit,0.0,86760.63467490145,86760.63467490145,0.0,Juárez
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,68,280727.10000000003,all eligible fit,0.0,67119.0896264241,67119.0896264241,0.0,La Laguna
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,174,351262.80000000005,optimal,0.0032651424407958984,540230.2476307724,540230.2476307724,0.0,León
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,23,222735.0,all eligible fit,0.0,19384.354019888564,19384.354019888564,0.0,Mexicali
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,43,1040332.9,all eligible fit,0.0,144284.4284101536,144284.4284101536,0.0,Monterrey
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,107,291330.8,optimal,0.0019140243530273438,301940.73365157854,301940.73365157854,0.0,Mérida
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,281,483790.30000000005,optimal,0.004209041595458984,1251819.3593802913,1251819.3593802913,0.0,Puebla-Tlaxcala
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,32,287163.2,all eligible fit,0.0,84871.86122807795,84871.86122807795,0.0,Querétaro
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,10,200529.2,all eligible fit,0.0,41061.91880774263,41061.91880774263,0.0,Saltillo
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,17,235342.5,all eligible fit,0.0,45660.99504991741,45660.99504991741,0.0,San Luis Potosí
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,79,392200.30000000005,all eligible fit,0.0,113553.65367711394,113553.65367711394,0.0,Tijuana
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_spatial,156,334948.2,optimal,0.013943910598754883,911348.4593344136,911348.4593344136,0.0,Toluca
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,8,202368.5,all eligible fit,0.0,28589.063539630755,28589.063539630755,0.0,Aguascalientes
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,808,3516116.7,optimal,0.012166976928710938,3571579.614961684,3571579.614961684,0.0,Ciudad de México
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,112,222820.40000000002,optimal,0.004200935363769531,192629.0792579809,192629.0792579809,0.0,Cuernavaca
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,40,216862.5,all eligible fit,0.0,111720.05674347898,111720.05674347898,0.0,Culiacán
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,201,959381.4,all eligible fit,0.0,499839.20368197357,499839.20368197357,0.0,Guadalajara
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,53,299026.5,all eligible fit,0.0,84584.90536334657,84584.90536334657,0.0,Juárez
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,56,280727.10000000003,all eligible fit,0.0,106607.42894854592,106607.42894854592,0.0,La Laguna
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,179,351262.80000000005,optimal,0.0021190643310546875,489334.5686044177,489334.5686044177,0.0,León
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,14,222735.0,all eligible fit,0.0,10544.695524680013,10544.695524680013,0.0,Mexicali
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,71,1040332.9,all eligible fit,0.0,347832.48893110006,347832.48893110006,0.0,Monterrey
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,108,291330.8,optimal,0.0015330314636230469,265320.4864939045,265320.4864939045,0.0,Mérida
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,349,483790.30000000005,optimal,0.009030818939208984,1371388.7060975975,1371388.7060975975,0.0,Puebla-Tlaxcala
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,44,287163.2,all eligible fit,0.0,136174.93799364113,136174.93799364113,0.0,Querétaro
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,23,200529.2,all eligible fit,0.0,59894.33918177472,59894.33918177472,0.0,Saltillo
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,32,235342.5,all eligible fit,0.0,60603.89432455136,60603.89432455136,0.0,San Luis Potosí
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,91,392200.30000000005,optimal,0.002719879150390625,175348.57477345428,175348.57477345428,0.0,Tijuana
+gap,0.1,metro,1.0,126.0,False,census_2010,fold_city,155,334948.2,optimal,0.002221822738647461,856740.0624381956,856740.0624381956,0.0,Toluca
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,13,202368.5,all eligible fit,0.0,31541.283412727087,31541.283412727087,0.0,Aguascalientes
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,800,3516116.7,optimal,0.010798931121826172,2737919.9691807646,2737919.9691807646,0.0,Ciudad de México
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,144,222820.40000000002,optimal,0.003532886505126953,271158.8372340437,271158.8372340437,0.0,Cuernavaca
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,44,216862.5,all eligible fit,0.0,87547.5363787055,87547.5363787055,0.0,Culiacán
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,171,959381.4,all eligible fit,0.0,381098.69998846116,381098.69998846116,0.0,Guadalajara
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,55,299026.5,all eligible fit,0.0,84972.70489464937,84972.70489464937,0.0,Juárez
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,64,280727.10000000003,all eligible fit,0.0,87298.2695059088,87298.2695059088,0.0,La Laguna
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,147,351262.80000000005,optimal,0.003512859344482422,373012.53622371773,373012.53622371773,0.0,León
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,13,222735.0,all eligible fit,0.0,8736.003978412766,8736.003978412766,0.0,Mexicali
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,42,1040332.9,all eligible fit,0.0,114361.42939552086,114361.42939552086,0.0,Monterrey
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,50,291330.8,all eligible fit,0.0,88120.24997333252,88120.24997333252,0.0,Mérida
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,352,483790.30000000005,optimal,0.013815879821777344,1233062.5591238732,1233062.5591238732,0.0,Puebla-Tlaxcala
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,33,287163.2,all eligible fit,0.0,85991.19828008757,85991.19828008757,0.0,Querétaro
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,13,200529.2,all eligible fit,0.0,26041.585372795947,26041.585372795947,0.0,Saltillo
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,24,235342.5,all eligible fit,0.0,34221.576014783874,34221.576014783874,0.0,San Luis Potosí
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,64,392200.30000000005,all eligible fit,0.0,94147.1164428265,94147.1164428265,0.0,Tijuana
+gap,0.1,metro,1.0,126.0,False,ridge_census,fold_city,165,334948.2,optimal,0.007376909255981445,786546.6667659325,786546.6667659325,0.0,Toluca
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,14,202368.5,all eligible fit,0.0,29699.762632299447,29699.762632299447,0.0,Aguascalientes
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,644,3516116.7,all eligible fit,0.0,2579602.741980725,2579602.741980725,0.0,Ciudad de México
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,144,222820.40000000002,optimal,0.004684925079345703,296474.79568227753,296474.79568227753,0.0,Cuernavaca
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,44,216862.5,all eligible fit,0.0,109702.91355032951,109702.91355032951,0.0,Culiacán
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,192,959381.4,all eligible fit,0.0,397370.43356055254,397370.43356055254,0.0,Guadalajara
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,66,299026.5,all eligible fit,0.0,119778.83342603459,119778.83342603459,0.0,Juárez
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,67,280727.10000000003,all eligible fit,0.0,75498.69382498105,75498.69382498105,0.0,La Laguna
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,157,351262.80000000005,optimal,0.003874063491821289,384387.95978408755,384387.95978408755,0.0,León
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,30,222735.0,all eligible fit,0.0,21517.828039725253,21517.828039725253,0.0,Mexicali
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,47,1040332.9,all eligible fit,0.0,119273.49482976887,119273.49482976887,0.0,Monterrey
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,127,291330.8,optimal,0.0044019222259521484,203224.70159418957,203224.70159418957,0.0,Mérida
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,321,483790.30000000005,optimal,0.0034749507904052734,1237228.473334302,1237228.473334302,0.0,Puebla-Tlaxcala
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,30,287163.2,all eligible fit,0.0,66609.72808256267,66609.72808256267,0.0,Querétaro
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,12,200529.2,all eligible fit,0.0,28984.840254218507,28984.840254218507,0.0,Saltillo
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,21,235342.5,all eligible fit,0.0,46254.80053228918,46254.80053228918,0.0,San Luis Potosí
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,92,392200.30000000005,optimal,0.00021910667419433594,181576.55196817164,181576.55196817164,0.0,Tijuana
+gap,0.1,metro,1.0,126.0,False,boosting_census,fold_city,155,334948.2,optimal,0.0030481815338134766,920908.3122002843,920908.3122002843,0.0,Toluca
