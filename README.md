@@ -7,7 +7,7 @@ metro areas from AlphaEarth satellite embeddings. We then use those predictions 
 
 **Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Data](#data) ([what it looks like](#what-the-data-looks-like-eda-14-nov-2026)) ·
 [Convention for the target](#convention-for-the-target-agreed-14-nov-2026) · [What re-runs](#what-re-runs-and-what-does-not) ·
-Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026) · [7 sparse regression](#task-7-sparse-regression-findings-22-nov-2026) ([why it falls short](#why-the-sparse-models-fall-short-notebook-06-part-d-23-nov-2026)) · [8–9 median, robust and stable](#tasks-89-median-robust-and-stable-regression-findings-23-nov-2026) · [10–11 allocation from point predictions](#tasks-1011-allocation-from-point-predictions-findings-25-nov-2026)
+Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026) · [7 sparse regression](#task-7-sparse-regression-findings-22-nov-2026) ([why it falls short](#why-the-sparse-models-fall-short-notebook-06-part-d-23-nov-2026)) · [8–9 median, robust and stable](#tasks-89-median-robust-and-stable-regression-findings-23-nov-2026) · [10–11 allocation from point predictions](#tasks-1011-allocation-from-point-predictions-findings-25-nov-2026) · [12 prescriptive allocation](#task-12-prescriptive-allocation-findings-26-nov-2026)
 
 ## Quick start
 
@@ -41,7 +41,9 @@ not stored yet. To (re-)extract, authenticate once with `earthengine authenticat
 includes a size-limited license, enough for the 64-feature models; the 128-feature models need a free academic license
 (gurobi.com, academic program), activated once with `grbgetkey`. Notebook 06 loads its saved results without solving
 anything, so a license is only needed to refit. The allocation (notebook 10) solves knapsacks over all 17,357 AGEBs,
-which also needs the academic license the first time; later runs load the saved plans.
+which also needs the academic license the first time; later runs load the saved plans. Notebook 12 uses the same
+knapsack and license. `pip` installs the newest `gurobipy`, which must match the major version of your license
+(e.g. `pip install "gurobipy>=13,<14"` for a version 13 license).
 
 ## Notebooks
 
@@ -57,6 +59,9 @@ which also needs the academic license the first time; later runs load the saved 
 | `08_stable.ipynb` | 9: stable regression over the hardest AGEBs, on satellite and satellite + census; stability across folds; which AGEBs are hardest | `results/` for `stable*` |
 | `09_stable_cities.ipynb` | 9 (extension): stable regression over the hardest **cities**, each city weighted equally | `results/` for `stable_cities*`, `ridge_citybalanced` |
 | `10_allocation_point.ipynb` | 10–11: budget allocation from point predictions (census, satellite + census, 2020 oracle); why a better prediction does not give a better plan; sensitivities | `results/allocation/` |
+| `12_allocation_prescriptive.ipynb` | 12: prescriptive allocation with residual-forest SAA (expected need from the model's errors on similar AGEBs), against point prediction + completion; coverage of new AGEBs, need R², city-by-city reliability; simpler variants in the appendix | `results/allocation/prescriptive_final/` |
+
+`exploration/` holds the earlier prescriptive notebooks (every method tried, including tuning); `12_allocation_prescriptive.ipynb` is the final version.
 
 Run them in order: each notebook reads the files made by the ones before it. Notebooks 05 onwards load saved
 results from `results/` when they exist, so re-running them takes seconds.
@@ -74,7 +79,7 @@ notebook explains the code it uses and shows its results; the notebook must be o
 | `src/evaluate.py` | The harness: `inner_cv` (copied from notebook 02), `run_model` (runs a model on every fold and saves it), `score`, `score_by_city`, `compare` |
 | `src/models/baselines.py` | The task 6 baselines, in three groups: `NO_SATELLITE`, `SATELLITE`, `SATELLITE_CENSUS` |
 | `src/models/sparse.py` | Sparse regression (task 7): `best_subset` (the Gurobi model, indicator constraints or big-M), `sparse_model` and `lasso_k` (the exact choice and its lasso comparison, for any list of candidate features), `solver_traces` (bounds over time), `selection_frequency`, `jaccard_between_folds`; and the diagnostics of notebook 06, Part D: `pcr` (ridge on the first r principal components) and `boosting_on_selected` (boosting on the features a sparse model chose in the same fold, or on as many random ones) |
-| `src/models/robust.py` | Median and robust regression (tasks 8): `MedianRegression`, `RobustRegression` (with `unprotected` columns, e.g. the census), `QuantileRegression`; `median_on`, `robust_on`, `huber_on`, `quantile_on`; `with_noise` (stress test: noise on the test features) and `robust_for_noise` / `ridge_for_noise` (setting chosen on noisy validation data) |
+| `src/models/robust.py` | Median and robust regression (task 8): `MedianRegression`, `RobustRegression` (with `unprotected` columns, e.g. the census), `QuantileRegression`; `median_on`, `robust_on`, `huber_on`, `quantile_on`; `with_noise` (stress test: noise on the test features) and `robust_for_noise` / `ridge_for_noise` (setting chosen on noisy validation data) |
 | `src/models/stable.py` | Stable regression (task 9): `StableRegression` (hardest AGEBs) and `StableCitiesRegression` (hardest cities); `stable_on`, `stable_fixed`, `stable_cities_on` |
 | `src/allocation.py` | Allocation (tasks 10–11): constants `T = 118.609`, `U = 126`, `BUDGETS`; `NEEDS` (gap, linear, quadratic), `cost`, `solve_knapsack` (Gurobi, exact, ineligible AGEBs removed, optional spend tie-break), `plan` (national or per metro), `evaluate`, `need_breakdown`, `swaps`, and `load_or_run` (solve once, then load from `results/allocation/`) |
 
@@ -396,6 +401,7 @@ were a competitor only in the random split; the municipal baseline reached 0.19)
 | Earth Engine extraction | `ageb_alphaearth_2020.parquet` covers every AGEB; otherwise only missing AGEBs are requested, and interrupted runs resume from `data/interim/emb_chunks/` | `FORCE_REEXTRACT = True` |
 | Fitting a model (notebooks 05 onwards) | `results/predictions/<model>.parquet` and `results/fold_info/<model>.csv` exist | `run_model(..., overwrite=True)`, or delete the two files |
 | Allocation plans (notebook 10) | the three `results/allocation/<setting>_*` files exist | `OVERWRITE = True` in the setup, or delete the files; from scratch a few minutes |
+| Prescriptive allocation (notebook 12) | the saved models and plans in `results/allocation/prescriptive_final/` exist (only missing plans are solved) | `OVERWRITE = True` in the setup, or delete the files; from scratch about 30–40 minutes, mostly the need forests and the held-out-city models |
 | Sparse regression solves (notebook 06) | same as above; from scratch they take about 4.5 hours (288 solves of up to 60 seconds), plus about 30 minutes for `sparse128c_k40` and 25 for the Part D diagnostics | same as above; the solver traces with `solver_traces(df, overwrite=True)` |
 
 ## Task 3: evaluation splits (agreed 14 Nov 2026)
@@ -718,7 +724,8 @@ group (the optimality condition).
 
 **For the paper.** The course methods each address a problem that turns out to be small in this data, so they match
 ridge but do not beat it: median and Huber resist the most marginalized AGEBs, which are the ones the program is about;
-the features of one year are not noisy enough for robust regression to pay off (it does under noise, as ridge does); and
+the test features come from the same year as the training features, so there is little noise for robust regression to
+protect against (it does help under added noise, as ridge does); and
 with 14,000 training AGEBs the training sample is stable. The results that carry into the allocation are the pessimistic
 quantile model (less optimistic about the poorest AGEBs, with the census) and the price-of-robustness curve.
 
@@ -795,3 +802,96 @@ weighted by population, and with a threshold, whether an AGEB is predicted on th
 satellite + census model mostly reproduces the census, and in cities it has not seen it adds error. The choice of
 need, of `U` and of how the budget is split across metros changes **who** is funded far more than the choice of model.
 The invisible need (15–23% of the gap) is what accounting for prediction uncertainty in the decision would target.
+
+## Task 12: prescriptive allocation (findings, 26 Nov 2026)
+
+`12_allocation_prescriptive.ipynb`. Notebook 10 found that point predictions hide real need: an AGEB predicted just
+above `T` gets zero need, so no plan can fund it, and 15–23% of the true weighted need is "invisible". We account for
+the prediction uncertainty in the decision with stochastic optimization, solved by **residual-forest SAA**, without
+changing the costs, budgets or scoring.
+
+**The problem: a stochastic knapsack.** Notebook 10 solves a deterministic problem: each predicted index is treated
+as the truth. Here the true 2020 index `IM_i` is unknown when deciding, a random variable given what we know about the
+AGEB (`x_i`), and we choose the plan that maximizes the **expected** true value (stochastic optimization):
+
+$$\max_{z \in \{0,1\}^n} \; \mathbb{E}\Big[\sum_i P_i \, \max(0,\, T - IM_i) \, z_i \;\Big|\; x\Big]
+\qquad \text{s.t.} \qquad \sum_i (c_0 + P_i)\, z_i \le B,$$
+
+with `c0 = 2,570` and `T = 118.609`, the costs and budget of notebook 10. We solve it by **sample average
+approximation (SAA)**: the expectation is replaced by an average over scenarios of the true index, `ŷ_i + r_j`, built
+from the model's out-of-sample errors `r_j` on AGEBs similar to `i` (below). Because the objective is linear in `z` and
+adds up AGEB by AGEB, the expectation can be taken one AGEB at a time: the SAA problem is the knapsack of notebook 10
+with each AGEB's need replaced by its average over the scenarios, `n̂_i ≈ E[max(0, T − IM_i) | x_i]`, solved exactly
+with Gurobi. Point prediction is the special case of a single scenario per AGEB (zero error). Because need is bent at
+`T`, the average need is larger than the need of the average prediction for AGEBs near the threshold: exactly the
+invisible need. Every plan is scored with the true 2020 need as % of the oracle. Budgets are 5, 10, 15, 20 and 30% of
+the cost of funding every AGEB; evaluation uses the spatial and city folds.
+
+**Residual-forest SAA** (sample average approximation).
+
+1. A boosting model gives the point prediction `ŷ_i`. Inside each outer training fold, inner cross-validation gives
+   honest residuals `r_j = IM_j − ŷ_j` on AGEBs the model did not see; the outer test labels are never used.
+2. A random forest (100 trees, leaves of at least 100 AGEBs) is trained on those residuals, with the residual and its
+   absolute value as targets, so it groups AGEBs whose errors are similar in direction and size. Inputs: the
+   information set and the point prediction.
+3. For a test AGEB, each tree's leaf `L_k(i)` holds the training AGEBs that look like it, and
+   `n̂_i = (1/K) Σ_k mean over j in L_k(i) of max(0, T − ŷ_i − r_j)`, computed exactly (no random scenarios). These
+   are the course's predictive-to-prescriptive forest weights (Bertsimas & Kallus), applied to the residuals: the
+   point prediction stays, and only "who has similar errors" is learned.
+
+Two information sets, with the same algorithms: **census** (2010 value, how it was matched, population, area and
+density) and **census + satellite** (the same plus the 128 embedding features; five principal components of the
+means and the average variability for the residual forest). Every gain is measured against **census point +
+completion**: the census plan of notebook 10, with the money it leaves unused spent on the AGEBs predicted closest
+above `T`. Without completion, point plans leave 16–63% of the budget unused from 15% on, and any method that spends
+it would look better.
+
+The method is used with fixed settings. Simpler versions (one pool of residuals; groups by new/old and distance to
+`T`) and need forests with population weights were also tested and did worse; they are in the notebook's appendix and
+in `exploration/`. In the exploration, the comparison fixed in advance (tuned residual-forest SAA, census + satellite,
+held-out cities, 10%) gave −0.69 points [−1.76, +0.32], and tuning did not beat the fixed settings.
+
+**Results** (% of the oracle; budgets 5 / 10 / 15 / 20 / 30%):
+
+| Plan | Spatial blocks | Held-out cities |
+|---|---|---|
+| Census point (no completion) | 79.7 / 82.4 / 85.3 / 85.3 / 85.3 | 79.7 / 82.6 / 84.9 / 84.9 / 84.9 |
+| Census point + completion | 79.7 / 82.4 / 89.1 / 92.7 / 97.1 | 79.7 / 82.6 / 88.8 / 92.6 / 97.0 |
+| Census, residual-forest SAA | 78.3 / 82.0 / 89.3 / 92.8 / 97.0 | 77.7 / 81.6 / 88.4 / 92.7 / 96.7 |
+| **Census + satellite, residual-forest SAA** | **80.2 / 83.9 / 89.8 / 93.7 / 97.7** | 77.6 / 81.9 / 88.2 / 93.0 / 97.3 |
+
+**Findings.**
+
+1. **Uncertainty differs across AGEBs.** New AGEBs have prediction errors 2.5–2.8 times as spread out as old ones
+   (standard deviation 3.3–3.8 against 1.3–1.4 points). After the prediction itself, the forest separates AGEBs mainly
+   by the distance of the 2010 census match, the 2010 value, population and new/old status; the satellite summaries
+   matter little.
+2. **Accounting for uncertainty improves the same model.** Residual-forest SAA beats the point + completion plan of
+   its own boosting model in 19 of 20 settings (two information sets, two splits, five budgets), by 0.1 to 3.4
+   points. Its estimate of need is the closest to the truth of every method tried: population-weighted R² of the need
+   0.611 (spatial) and 0.568 (cities), against 0.565 / 0.518 for boosting + census point and 0.543 / 0.544 for census
+   point.
+3. **It reaches new AGEBs without losing old ones.** At 10%, with census + satellite, it covers 74.5% / 65.9% of the
+   true weighted need of new AGEBs (spatial / cities), against 54.5% / 55.5% for census point + completion, while
+   old-AGEB coverage falls only from 84.0% / 84.1% to 83.1% / 82.1%. New AGEBs hold about 11% of the weighted need, so
+   this large subgroup gain becomes a small national one.
+4. **It does not reliably beat the census.** With census + satellite it is above census point + completion at every
+   spatial budget (+0.5 to +1.5 points), but below at 5–15% for held-out cities and about level at 20–30%. The
+   bootstrap intervals over metros include zero (at 10%: +1.48 [−0.21, +3.32] spatial, 9 of 17 metros won;
+   −0.61 [−2.23, +1.31] cities, 4 won).
+5. **The satellite adds a little, only with spatial blocks.** Census + satellite against census, same method:
+   +0.5 to +1.9 points spatial, −0.2 to +0.6 for held-out cities.
+6. **Solver and limits.** Largest optimality gap 0.01%; budget, oracle and finite-score checks pass. Costs are
+   hypothetical and use 2020 population and boundaries. The bootstrap resamples the 17 metros' contributions to fixed
+   plans (2,000 draws), not the fitting or optimization. The folds were also used while exploring the methods, so
+   small gains are not independent confirmation.
+
+**Outputs** (`results/allocation/prescriptive_final/`): point predictions and residuals (`point_*.pkl`), residual
+forest scores (`resforest_*`), plans (`plans_*.pkl`), and `results.csv`, `comparisons.csv`, `need_r2.csv` and
+`city_by_city.csv`.
+
+**For the paper.** Residual-forest SAA is the right way to use prediction uncertainty here: it learns where the
+uncertainty is, improves every model it is applied to, and reaches new AGEBs without losing old ones. But the 2010
+census already carries most of the information the population-weighted decision needs, so the best prescriptive plan
+only ties census point prediction + completion. Its main value is the diagnosis: the uncertainty is concentrated on
+new AGEBs and on census values borrowed from distant neighbors, which hold a small share of the need.
