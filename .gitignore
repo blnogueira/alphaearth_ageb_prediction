@@ -18,5 +18,17 @@ pilot/
 #   data/raw/conapo/*                 official CONAPO files (links on gob.mx break often)
 #   data/processed/*                  shared sample, polygons (.gpkg), embeddings (.parquet), funnel
 
+# LaTeX build files of the report (report.pdf itself is committed)
+report/*.aux
+report/*.bbl
+report/*.blg
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/*.synctex.gz
+report/*.bcf
+report/*.run.xml
+
 # Exploratory tests: kept locally, not part of the project repo
 tests_temp/

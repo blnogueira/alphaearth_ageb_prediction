@@ -5,7 +5,7 @@
 We predict CONAPO's urban marginalization index for AGEBs (census neighborhoods) in Mexico's 17 largest
 metro areas from AlphaEarth satellite embeddings. We then use those predictions to allocate an infrastructure budget.
 
-**Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Data](#data) ([what it looks like](#what-the-data-looks-like-eda-14-nov-2026)) ·
+**Contents:** [Quick start](#quick-start) · [Notebooks](#notebooks) · [Report](#report) · [Data](#data) ([what it looks like](#what-the-data-looks-like-eda-14-nov-2026)) ·
 [Convention for the target](#convention-for-the-target-agreed-14-nov-2026) · [What re-runs](#what-re-runs-and-what-does-not) ·
 Tasks: [3 splits](#task-3-evaluation-splits-agreed-14-nov-2026) · [4 2010 data](#task-4-the-2010-index-and-the-pairing) · [5 harness](#task-5-the-evaluation-harness) · [6 baselines](#task-6-baselines-findings-21-nov-2026) · [7 sparse regression](#task-7-sparse-regression-findings-22-nov-2026) ([why it falls short](#why-the-sparse-models-fall-short-notebook-06-part-d-23-nov-2026)) · [8–9 median, robust and stable](#tasks-89-median-robust-and-stable-regression-findings-23-nov-2026) · [10–11 allocation from point predictions](#tasks-1011-allocation-from-point-predictions-findings-25-nov-2026) · [12 prescriptive allocation](#task-12-prescriptive-allocation-findings-26-nov-2026)
 
@@ -92,6 +92,41 @@ The earlier pilots (Mexico City with 800 AGEBs, Brazil) live in a local `pilot/`
 Nothing in the main notebook depends on them; their key result (R² ≈ 0.46 on spatial blocks in Mexico City) is
 quoted in the EDA section of Data below.
 
+## Report
+
+The final report lives in `report/`. It is built only from saved results: nothing is refit.
+
+| File | What it is |
+|---|---|
+| `report.tex` | The report (8 pages plus references): Introduction, Literature Review, Methods (data, evaluation, baselines, the four prediction formulations, the three allocation formulations), Results, Discussion |
+| `references.bib` | Bibliography, read by biblatex + biber (style `authoryear`). Cite with `\parencite{key}` → (Author 2020) or `\textcite{key}` → Author (2020); institutions carry a `shortauthor` (CONAPO, INEGI, SEDATU) used in the text |
+| `make_figures.py` | Draws the figures from `results/predictions/` (scored with `src/evaluate.score`) and `results/allocation/prescriptive_final/results.csv` |
+| `figures/fig_prediction_dots.pdf` | Figure 1: held-out R² of every model, grouped into baselines, classic ML and ML + optimization (128 features + census); (a) all AGEBs, four splits; (b) AGEBs created after 2010, spatial and city splits |
+| `figures/fig_allocation_budget.pdf` | Figure 2: true need reached (% of the oracle) by budget, census point (with and without completion), boosting + census point + completion, and residual-forest SAA (census, census + satellite); spatial blocks and held-out cities |
+| `figures/tab_prediction.tex` | Table 1 (generated, `\input` by `report.tex`): R² and MAE in the spatial and city splits, each column shaded from light to dark blue (darker = better) |
+| `figures/prediction_scores.csv` | R², MAE and MAE in SD for the models of Figure 1, every split, all AGEBs and new AGEBs (the numbers of Table 1) |
+| `report.pdf` | The compiled report |
+| `draft_intro_data.tex` | Earlier draft of the introduction and data sections (18 Nov), kept for reference |
+
+**Where the numbers come from.** Table 1 and Figure 1: notebooks 05–08 (recomputed by `make_figures.py`).
+Table 2: point plans from notebook 10 (`results/allocation/gap_s0.1_national_c0x1_metrics.csv`), residual-forest
+SAA from notebook 12. Figure 2: notebook 12 (`results.csv`); its point + completion plans can differ from notebook 10
+by up to 0.1 points. The other numbers in the text are quoted from the task findings below.
+
+**Rebuilding** (from the project root, in the `mexico-ageb` environment, with a LaTeX distribution):
+
+```bash
+python report/make_figures.py
+```
+
+```bash
+cd report && latexmk -pdf report.tex
+```
+
+`latexmk` runs pdflatex and biber as many times as needed; with plain `pdflatex` run
+`pdflatex report && biber report && pdflatex report && pdflatex report` (on Overleaf, compile normally: it detects biber). The auxiliary files it leaves
+(`.aux`, `.bbl`, `.log`, …) are ignored by `.gitignore`.
+
 ## Data
 
 The folder follows a **raw → interim → processed** logic:
@@ -102,6 +137,7 @@ data/
   interim/        working leftovers, rebuilt automatically         (NOT in git, ~90 MB)
   processed/      what the notebooks produce and everyone uses     (in git, 39 MB)
 results/          held-out predictions of every model              (in git, ~11 MB)
+report/           final report, its figures and the script that draws them (in git, <1 MB)
 ```
 
 **If you only need to model, use `load_table()` from `src/data.py`** (dataset + splits + 2010 pairing in one
