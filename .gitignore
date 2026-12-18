@@ -11,24 +11,17 @@ __pycache__/
 # Note: git does not allow comments at the end of a rule line, so comments go on their own lines.
 data/interim/
 
-# Pilots: kept locally for reference only, not part of the project repo
-pilot/
-
 # Committed on purpose (small, expensive or fragile to re-create):
 #   data/raw/conapo/*                 official CONAPO files (links on gob.mx break often)
 #   data/processed/*                  shared sample, polygons (.gpkg), embeddings (.parquet), funnel
 
-# LaTeX build files of the report (report.pdf itself is committed)
-report/*.aux
-report/*.bbl
-report/*.blg
-report/*.log
-report/*.out
-report/*.fls
-report/*.fdb_latexmk
-report/*.synctex.gz
-report/*.bcf
-report/*.run.xml
+# Model outputs that the notebooks regenerate: kept out of the public repo
+results/predictions/
+*.pkl
 
-# Exploratory tests: kept locally, not part of the project repo
+# Not part of the public repo
+report/
+pilot/
+exploration/
 tests_temp/
+presentation/
