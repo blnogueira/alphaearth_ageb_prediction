@@ -1,6 +1,7 @@
 # Using Satellite Data to Guide Infrastructure Investment in Mexico
 
-**Anna Andriiko** ([@annaandriiko1](https://github.com/annaandriiko1)) and **Beatriz Leao Braga Nogueira** ([@blnogueira](https://github.com/blnogueira))
+**Authors:** Anna Andriiko ([@annaandriiko1](https://github.com/annaandriiko1)) and Beatriz Leao Braga Nogueira ([@blnogueira](https://github.com/blnogueira))
+
 Course project for *15.095 Machine Learning under a Modern Optimization Lens*, MIT, Fall 2026.
 
 Mexico measures how marginalized each urban neighborhood is only once a decade, with the census. We ask whether
